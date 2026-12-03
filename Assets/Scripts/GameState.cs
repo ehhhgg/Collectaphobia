@@ -7,6 +7,7 @@ public class GameState
     public double Courage;
     public long TotalClicks;
     public int ClicksUntilRelic;
+    public bool TutorialComplete;
     public readonly Dictionary<Rarity, int> Relics = new();
     public readonly Dictionary<string, int> AutoClickers = new();
     public readonly Dictionary<string, int> PhobiaCounts = new();
@@ -58,10 +59,21 @@ public class GameState
         Courage = 0d;
         TotalClicks = 0;
         ClicksUntilRelic = 1;
+        TutorialComplete = false;
         Relics.Clear();
         AutoClickers.Clear();
         PhobiaCounts.Clear();
         Missions.Clear();
+    }
+
+    // A brand new game stays false. Clicks, courage, or unlocks mean this save has been played.
+    public bool HasProgress()
+    {
+        if (TotalClicks > 0 || Courage > 0d)
+            return true;
+        if (AutoClickers.Count > 0 || PhobiaCounts.Count > 0 || Relics.Count > 0 || Missions.Count > 0)
+            return true;
+        return false;
     }
 
     public MissionRecord MissionFor(string phobiaId)
@@ -133,11 +145,13 @@ public class GameState
         AutoEntry[] autos,
         int[] relics,
         AutoEntry[] phobias = null,
-        MissionRecord[] missions = null)
+        MissionRecord[] missions = null,
+        bool tutorialComplete = false)
     {
         Courage = courage;
         TotalClicks = totalClicks;
         ClicksUntilRelic = Mathf.Max(1, clicksUntilRelic);
+        TutorialComplete = tutorialComplete;
         AutoClickers.Clear();
         Relics.Clear();
         PhobiaCounts.Clear();

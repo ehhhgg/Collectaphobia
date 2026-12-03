@@ -32,6 +32,21 @@ public class ClickerHud : MonoBehaviour
 
     Coroutine _toastRoutine;
     bool _hintHidden;
+    bool _hintSuppressed;
+
+    public void SuppressHint(bool suppress)
+    {
+        _hintSuppressed = suppress;
+        if (hintText == null)
+            return;
+        if (suppress)
+        {
+            hintText.gameObject.SetActive(false);
+            return;
+        }
+
+        RefreshBallHint();
+    }
 
     void Start()
     {
@@ -215,6 +230,12 @@ public class ClickerHud : MonoBehaviour
     {
         if (hintText == null)
             return;
+
+        if (_hintSuppressed)
+        {
+            hintText.gameObject.SetActive(false);
+            return;
+        }
 
         if (game.PendingCount > 0)
         {

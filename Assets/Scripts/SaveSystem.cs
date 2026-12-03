@@ -26,6 +26,7 @@ public class SaveSystem : MonoBehaviour
         public int[] relics;
         public AutoEntry[] phobias;
         public MissionRecord[] missions;
+        public bool tutorialComplete;
     }
 
     void Awake()
@@ -98,6 +99,11 @@ public class SaveSystem : MonoBehaviour
         PlayerPrefs.Save();
     }
 
+    public void SaveNow()
+    {
+        WriteSave();
+    }
+
     void LoadState()
     {
         if (game == null || !PlayerPrefs.HasKey(StateKey))
@@ -111,7 +117,19 @@ public class SaveSystem : MonoBehaviour
         if (data == null)
             return;
 
-        game.State.Load(data.courage, data.totalClicks, data.clicksUntilRelic, data.autos, data.relics, data.phobias, data.missions);
+        // Older saves have no tutorialComplete field, so they skip the new tutorial.
+        var hadTutorialFlag = json.Contains("\"tutorialComplete\"");
+        game.State.Load(
+            data.courage,
+            data.totalClicks,
+            data.clicksUntilRelic,
+            data.autos,
+            data.relics,
+            data.phobias,
+            data.missions,
+            data.tutorialComplete);
+        if (!hadTutorialFlag || (!data.tutorialComplete && game.State.HasProgress()))
+            game.State.TutorialComplete = true;
     }
 
     void CollectOffline()
@@ -154,7 +172,8 @@ public class SaveSystem : MonoBehaviour
             autos = state.SaveAutos(),
             relics = state.SaveRelics(),
             phobias = state.SavePhobias(),
-            missions = state.SaveMissions()
+            missions = state.SaveMissions(),
+            tutorialComplete = state.TutorialComplete
         };
 
         PlayerPrefs.SetString(StateKey, JsonUtility.ToJson(data));
