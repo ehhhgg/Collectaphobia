@@ -23,9 +23,6 @@ public class WorkScreen : MonoBehaviour, IPhobiaRowHost
 
     void Awake()
     {
-        if (game == null)
-            game = GetComponentInParent<ClickerGame>();
-        ResolveSceneRefs();
         if (closeButton != null)
             closeButton.onClick.AddListener(Close);
     }
@@ -207,34 +204,5 @@ public class WorkScreen : MonoBehaviour, IPhobiaRowHost
         if (content == null)
             return;
         content.GetComponentsInChildren(true, _rows);
-    }
-
-    void ResolveSceneRefs()
-    {
-        if (overlay == null)
-            overlay = gameObject;
-
-        var root = overlay.transform;
-        if (closeButton == null)
-            closeButton = FindNamed<Button>(root, "Panel/Close");
-        if (statusText == null)
-            statusText = FindNamed<Text>(root, "Panel/Status");
-        if (content == null)
-        {
-            var contentTransform = root.Find("Panel/Viewport/Content");
-            if (contentTransform != null)
-                content = contentTransform as RectTransform;
-        }
-
-        if (emptyText == null)
-            emptyText = FindNamed<Text>(root, "Panel/Viewport/Empty");
-        if (jobs == null || jobs.Length == 0)
-            jobs = GetComponentsInChildren<WorkJobOption>(true);
-    }
-
-    static T FindNamed<T>(Transform root, string path) where T : Component
-    {
-        var found = root.Find(path);
-        return found != null ? found.GetComponent<T>() : null;
     }
 }

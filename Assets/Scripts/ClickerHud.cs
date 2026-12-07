@@ -67,16 +67,6 @@ public class ClickerHud : MonoBehaviour
         if (clickPopupTemplate != null)
             clickPopupTemplate.gameObject.SetActive(false);
 
-        if (reveal == null)
-            reveal = GetComponent<PhobiaReveal>();
-
-        if (exitButton == null)
-        {
-            var exit = transform.Find("Exit");
-            if (exit != null)
-                exitButton = exit.GetComponent<Button>();
-        }
-
         if (exitButton != null)
             exitButton.onClick.AddListener(QuitGame);
 

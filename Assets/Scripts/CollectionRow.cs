@@ -49,10 +49,10 @@ public class CollectionRow : MonoBehaviour
         var catalog = game.Catalog;
         var def = catalog != null ? catalog.PhobiaById(phobiaId) : null;
         var count = def != null ? game.State.PhobiaCount(def.id) : 0;
-        // A discovered phobia stays visible at a count of 0 after every copy is merged.
+        // still show it when the count hits 0
         var found = def != null && game.State.IsPhobiaDiscovered(def.id);
         var owned = count > 0;
-        // The collection can select that row. Work still needs a copy.
+        // collection can pick it, work needs a copy
         var selectable = selectAtZero ? found : owned;
         if (def != null && def.IsSecret && (hideSecrets || !found))
         {

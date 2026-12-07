@@ -31,11 +31,6 @@ public class SaveSystem : MonoBehaviour
 
     void Awake()
     {
-        if (game == null)
-            game = GetComponent<ClickerGame>();
-        if (hud == null)
-            hud = GetComponentInChildren<ClickerHud>(true);
-
         LoadState();
         CollectOffline();
     }
@@ -117,7 +112,7 @@ public class SaveSystem : MonoBehaviour
         if (data == null)
             return;
 
-        // Older saves have no tutorialComplete field, so they skip the new tutorial.
+        // old saves don't have this, skip the tutorial
         var hadTutorialFlag = json.Contains("\"tutorialComplete\"");
         game.State.Load(
             data.courage,

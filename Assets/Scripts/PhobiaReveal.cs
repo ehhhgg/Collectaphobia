@@ -4,7 +4,6 @@ using UnityEngine.UI;
 
 public class PhobiaReveal : MonoBehaviour
 {
-    [SerializeField] ClickerGame game;
     [Header("Scene UI")]
     [SerializeField] GameObject overlay;
     [SerializeField] Text bannerText;
@@ -29,9 +28,6 @@ public class PhobiaReveal : MonoBehaviour
 
     void Awake()
     {
-        if (game == null)
-            game = GetComponentInParent<ClickerGame>();
-        ResolveSceneRefs();
         if (closeButton != null)
             closeButton.onClick.AddListener(Close);
         if (overlay != null)
@@ -61,7 +57,6 @@ public class PhobiaReveal : MonoBehaviour
         if (def == null)
             return;
 
-        ResolveSceneRefs();
         BindModelView();
 
         if (_open && firstUnlock)
@@ -78,7 +73,6 @@ public class PhobiaReveal : MonoBehaviour
         if (def == null)
             return;
 
-        ResolveSceneRefs();
         BindModelView();
         Display(def, firstUnlock ? UnlockBanner(def) : "MERGE RESULT");
     }
@@ -207,56 +201,5 @@ public class PhobiaReveal : MonoBehaviour
         if (modelView == null || revealCamera == null || revealCamera.targetTexture == null)
             return;
         modelView.texture = revealCamera.targetTexture;
-    }
-
-    void ResolveSceneRefs()
-    {
-        if (overlay == null)
-        {
-            var found = transform.Find("PhobiaReveal");
-            if (found != null)
-                overlay = found.gameObject;
-        }
-
-        if (pivot == null && game != null)
-        {
-            var found = game.transform.Find("RevealStage/Pivot");
-            if (found != null)
-                pivot = found;
-        }
-
-        if (revealCamera == null && pivot != null)
-        {
-            var cam = pivot.parent != null ? pivot.parent.GetComponentInChildren<Camera>(true) : null;
-            if (cam != null)
-                revealCamera = cam;
-        }
-
-        if (overlay == null)
-            return;
-
-        var root = overlay.transform;
-        if (bannerText == null)
-            bannerText = FindNamed<Text>(root, "Banner");
-        if (nameText == null)
-            nameText = FindNamed<Text>(root, "Name");
-        if (rarityText == null)
-            rarityText = FindNamed<Text>(root, "Rarity");
-        if (artistText == null)
-            artistText = FindNamed<Text>(root, "Artist");
-        if (descriptionText == null)
-            descriptionText = FindNamed<Text>(root, "Description");
-        if (modelView == null)
-            modelView = FindNamed<RawImage>(root, "ModelView");
-        if (artView == null)
-            artView = FindNamed<RawImage>(root, "Art");
-        if (closeButton == null)
-            closeButton = FindNamed<Button>(root, "Close");
-    }
-
-    static T FindNamed<T>(Transform root, string path) where T : Component
-    {
-        var found = root.Find(path);
-        return found != null ? found.GetComponent<T>() : null;
     }
 }

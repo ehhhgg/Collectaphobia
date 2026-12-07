@@ -18,11 +18,6 @@ public class SettingsScreen : MonoBehaviour
 
     public bool IsOpen => _open;
 
-    void Awake()
-    {
-        ResolveSceneRefs();
-    }
-
     void Start()
     {
         if (openButton != null)
@@ -102,52 +97,5 @@ public class SettingsScreen : MonoBehaviour
     {
         if (slider != null)
             slider.SetValueWithoutNotify(value);
-    }
-
-    void ResolveSceneRefs()
-    {
-        if (openButton == null)
-        {
-            var found = transform.Find("Settings");
-            if (found != null)
-                openButton = found.GetComponent<Button>();
-        }
-
-        if (overlay == null)
-        {
-            var found = transform.Find("SettingsOverlay");
-            if (found != null)
-                overlay = found.gameObject;
-        }
-
-        if (overlay == null)
-            return;
-
-        var root = overlay.transform;
-        if (closeButton == null)
-            closeButton = FindNamed<Button>(root, "Panel/Close");
-        if (masterSlider == null)
-            masterSlider = FindNamed<Slider>(root, "Panel/Master/Slider");
-        if (musicSlider == null)
-            musicSlider = FindNamed<Slider>(root, "Panel/Music/Slider");
-        if (sfxSlider == null)
-            sfxSlider = FindNamed<Slider>(root, "Panel/Sfx/Slider");
-        if (creditsButton == null)
-            creditsButton = FindNamed<Button>(root, "Panel/Credits");
-        if (creditsOverlay == null)
-        {
-            var credits = root.Find("Credits");
-            if (credits != null)
-                creditsOverlay = credits.gameObject;
-        }
-
-        if (creditsOverlay != null && creditsCloseButton == null)
-            creditsCloseButton = FindNamed<Button>(creditsOverlay.transform, "Panel/Close");
-    }
-
-    static T FindNamed<T>(Transform root, string path) where T : Component
-    {
-        var found = root.Find(path);
-        return found != null ? found.GetComponent<T>() : null;
     }
 }

@@ -12,13 +12,11 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
     [SerializeField] Button workButton;
     [SerializeField] Button mergeButton;
     [SerializeField] Image mergeImage;
-    [SerializeField] Text mergeLabel;
     [SerializeField] WorkScreen workScreen;
     [SerializeField] GameObject mergeConfirm;
     [SerializeField] Text mergeConfirmMessage;
     [SerializeField] Button mergeConfirmButton;
     [SerializeField] Button mergeCancelButton;
-    [SerializeField] Text collectionTab;
     [SerializeField] Text progressText;
     [SerializeField] RectTransform content;
     [SerializeField] Text emptyText;
@@ -28,13 +26,6 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
     bool _open;
 
     static readonly Color Accent = new(0.95f, 0.42f, 0.55f);
-
-    void Awake()
-    {
-        if (game == null)
-            game = GetComponentInParent<ClickerGame>();
-        ResolveSceneRefs();
-    }
 
     void Start()
     {
@@ -58,8 +49,6 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
             RefreshRows();
             RefreshMerge();
         }
-
-        RefreshTab();
     }
 
     public void Open()
@@ -82,7 +71,6 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
         HideMergeConfirm();
         if (overlay != null)
             overlay.SetActive(false);
-        RefreshTab();
     }
 
     public void OpenWork()
@@ -95,7 +83,7 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
 
     public void Select(string id)
     {
-        // Count 0 stays selectable so the row art and inspect view can be opened.
+        // 0 can still be picked
         if (game == null || !game.State.IsPhobiaDiscovered(id))
             return;
         _selectedId = id;
@@ -104,7 +92,7 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
 
     public void Inspect(string id)
     {
-        // ShowInspect keeps the INSPECT banner. It does not replay the new-phobia animation.
+        // inspect banner
         if (game == null || !game.State.IsPhobiaDiscovered(id))
             return;
         var def = game.Catalog != null ? game.Catalog.PhobiaById(id) : null;
@@ -139,7 +127,7 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
                 }
 
                 total++;
-                // Count 0 is still unlocked. Merging the last copies does not forget it.
+                // still unlocked at 0
                 if (game.State.IsPhobiaDiscovered(def.id))
                     unlocked++;
             }
@@ -157,8 +145,6 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
 
         if (emptyText != null)
             emptyText.gameObject.SetActive(total == 0);
-
-        RefreshTab();
     }
 
     void RefreshRows()
@@ -168,19 +154,6 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
             if (row != null)
                 row.Refresh(game, _selectedId, selectAtZero: true);
         }
-    }
-
-    void RefreshTab()
-    {
-        if (collectionTab == null || game == null)
-            return;
-
-        if (game.State.FirstCompletableMission() != null)
-            collectionTab.text = "CLAIM!";
-        else if (game.State.Missions.Count > 0)
-            collectionTab.text = "WORKING";
-        else
-            collectionTab.text = "COLLECTION";
     }
 
     void BindChrome()
@@ -243,8 +216,6 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
             mergeButton.interactable = can;
         if (mergeImage != null)
             mergeImage.color = can ? Accent : new Color(0.3f, 0.28f, 0.34f, 1f);
-        if (mergeLabel != null)
-            mergeLabel.text = "MERGE";
     }
 
     void CacheRows()
@@ -253,85 +224,5 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
         if (content == null)
             return;
         content.GetComponentsInChildren(true, _rows);
-    }
-
-    void ResolveSceneRefs()
-    {
-        if (overlay == null)
-        {
-            var found = transform.Find("CollectionOverlay");
-            if (found != null)
-                overlay = found.gameObject;
-        }
-
-        if (workScreen == null)
-            workScreen = GetComponentInChildren<WorkScreen>(true);
-
-        if (openButton == null)
-        {
-            var inventory = transform.Find("Inventory");
-            if (inventory != null)
-                openButton = inventory.GetComponent<Button>();
-        }
-
-        if (collectionTab == null)
-        {
-            var label = transform.Find("Inventory/RelicsLabel");
-            if (label != null)
-                collectionTab = label.GetComponent<Text>();
-        }
-
-        if (overlay == null)
-            return;
-
-        var overlayTransform = overlay.transform;
-        if (closeButton == null)
-            closeButton = FindNamed<Button>(overlayTransform, "Panel/Close");
-        if (progressText == null)
-            progressText = FindNamed<Text>(overlayTransform, "Panel/Progress");
-        if (content == null)
-        {
-            var contentTransform = overlayTransform.Find("Panel/Viewport/Content");
-            if (contentTransform != null)
-                content = contentTransform as RectTransform;
-        }
-
-        if (emptyText == null)
-            emptyText = FindNamed<Text>(overlayTransform, "Panel/Viewport/Empty");
-        if (workButton == null)
-        {
-            workButton = FindNamed<Button>(overlayTransform, "Panel/Work");
-            if (workButton == null)
-                workButton = FindNamed<Button>(overlayTransform, "Panel/MissionBar/Action");
-        }
-
-        if (mergeButton == null)
-            mergeButton = FindNamed<Button>(overlayTransform, "Panel/Merge");
-        if (mergeImage == null && mergeButton != null)
-            mergeImage = mergeButton.GetComponent<Image>();
-        if (mergeLabel == null && mergeButton != null)
-            mergeLabel = FindNamed<Text>(mergeButton.transform, "Label");
-        if (mergeConfirm == null)
-        {
-            var confirm = overlayTransform.Find("MergeConfirm");
-            if (confirm != null)
-                mergeConfirm = confirm.gameObject;
-        }
-
-        if (mergeConfirm != null)
-        {
-            if (mergeConfirmMessage == null)
-                mergeConfirmMessage = FindNamed<Text>(mergeConfirm.transform, "Panel/Message");
-            if (mergeConfirmButton == null)
-                mergeConfirmButton = FindNamed<Button>(mergeConfirm.transform, "Panel/Confirm");
-            if (mergeCancelButton == null)
-                mergeCancelButton = FindNamed<Button>(mergeConfirm.transform, "Panel/Cancel");
-        }
-    }
-
-    static T FindNamed<T>(Transform root, string path) where T : Component
-    {
-        var found = root.Find(path);
-        return found != null ? found.GetComponent<T>() : null;
     }
 }

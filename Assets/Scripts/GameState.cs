@@ -20,7 +20,7 @@ public class GameState
     public int PhobiaCount(string id) =>
         !string.IsNullOrEmpty(id) && PhobiaCounts.TryGetValue(id, out var n) ? n : 0;
 
-    // Count 0 stays in the dictionary, so a fully merged phobia is still discovered.
+    // 0 still means they found it
     public bool IsPhobiaDiscovered(string id) =>
         !string.IsNullOrEmpty(id) && PhobiaCounts.ContainsKey(id);
 
@@ -42,7 +42,7 @@ public class GameState
         if (amount <= 0 || PhobiaCount(id) < amount)
             return false;
 
-        // Leave the id at 0. Removing it made the phobia look undiscovered.
+        // leave the id at 0 so it stays found
         PhobiaCounts[id] = PhobiaCount(id) - amount;
 
         Relics[rarity] = Mathf.Max(0, RelicCount(rarity) - amount);
@@ -66,7 +66,7 @@ public class GameState
         Missions.Clear();
     }
 
-    // A brand new game stays false. Clicks, courage, or unlocks mean this save has been played.
+    // false until they've actually played
     public bool HasProgress()
     {
         if (TotalClicks > 0 || Courage > 0d)
@@ -182,7 +182,7 @@ public class GameState
         {
             foreach (var entry in phobias)
             {
-                // Count 0 is a discovered phobia with no copies left.
+                // 0 means found, just none left
                 if (entry == null || string.IsNullOrEmpty(entry.id) || entry.count < 0)
                     continue;
                 PhobiaCounts[entry.id] = entry.count;
@@ -211,7 +211,7 @@ public class GameState
 
     public AutoEntry[] SavePhobias()
     {
-        // Includes count 0 so discovery survives a reload.
+        // keep the 0s so a reload still knows
         var entries = new AutoEntry[PhobiaCounts.Count];
         var i = 0;
         foreach (var pair in PhobiaCounts)

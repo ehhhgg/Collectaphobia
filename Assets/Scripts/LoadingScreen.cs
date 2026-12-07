@@ -3,8 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// First screen in the build. Fills a bar, then opens the Title scene.
-// Parent Ryan's animation under RyanAnimation. This screen does not animate that slot.
+// first screen, fill the bar then open Title
 public class LoadingScreen : MonoBehaviour
 {
     public const string TitleSceneName = "Title";
@@ -12,25 +11,23 @@ public class LoadingScreen : MonoBehaviour
 
     [SerializeField] Image progressFill;
     [SerializeField] Text statusText;
-    [Tooltip("Empty slot for Ryan's loading animation. Parent it here.")]
+    [Tooltip("Ryan's loading anim goes here")]
     [SerializeField] RectTransform ryanAnimation;
     [SerializeField] string titleSceneName = TitleSceneName;
     [SerializeField] float minimumSeconds = 1.5f;
 
     void Awake()
     {
-        ResolveRefs();
         if (progressFill != null)
         {
             progressFill.type = Image.Type.Filled;
             progressFill.fillMethod = Image.FillMethod.Horizontal;
             progressFill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            if (progressFill.sprite == null)
-                progressFill.sprite = Resources.GetBuiltinResource<Sprite>("UISprite.psd");
         }
 
         if (ryanAnimation == null)
-            Debug.LogWarning("LoadingScreen has no RyanAnimation slot. Parent the loading animation under a child named RyanAnimation.", this);
+            Debug.LogWarning("LoadingScreen: no RyanAnimation slot.", this);
+
         if (statusText != null)
             statusText.text = "Loading";
         SetProgress(0f);
@@ -41,26 +38,6 @@ public class LoadingScreen : MonoBehaviour
         StartCoroutine(LoadTitle());
     }
 
-    void ResolveRefs()
-    {
-        if (ryanAnimation == null)
-            ryanAnimation = transform.Find(AnimationSlotName) as RectTransform;
-
-        if (statusText == null)
-        {
-            var status = transform.Find("Status");
-            if (status != null)
-                statusText = status.GetComponent<Text>();
-        }
-
-        if (progressFill == null)
-        {
-            var fill = transform.Find("Progress/Fill");
-            if (fill != null)
-                progressFill = fill.GetComponent<Image>();
-        }
-    }
-
     IEnumerator LoadTitle()
     {
         if (string.IsNullOrEmpty(titleSceneName))
@@ -68,9 +45,7 @@ public class LoadingScreen : MonoBehaviour
 
         if (!Application.CanStreamedLevelBeLoaded(titleSceneName))
         {
-            Debug.LogError(
-                $"LoadingScreen finished, but scene '{titleSceneName}' is not in the build. That scene is the title-screen handoff.",
-                this);
+            Debug.LogError($"LoadingScreen: '{titleSceneName}' isn't in the build.", this);
             if (statusText != null)
                 statusText.text = "Title scene missing";
             yield break;

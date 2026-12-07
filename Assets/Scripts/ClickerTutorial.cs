@@ -20,16 +20,6 @@ public class ClickerTutorial : MonoBehaviour
     int _phobias;
     float _shownAt;
 
-    void Awake()
-    {
-        if (game == null)
-            game = GetComponentInParent<ClickerGame>();
-        if (hud == null)
-            hud = GetComponentInParent<ClickerHud>();
-        if (save == null)
-            save = GetComponentInParent<SaveSystem>();
-    }
-
     void Start()
     {
         HideAll();
@@ -38,7 +28,7 @@ public class ClickerTutorial : MonoBehaviour
 
         game.StateChanged += OnStateChanged;
         HookShop();
-        // A fresh save has no progress and the flag is still false. Older saves set the flag on load.
+        // fresh save, flag is still off
         if (!game.State.TutorialComplete && !game.State.HasProgress())
             Begin();
     }
@@ -71,7 +61,7 @@ public class ClickerTutorial : MonoBehaviour
         if (_step != 5)
             return;
 
-        // Keep the last step on screen while a reveal covers it, then for long enough to read.
+        // keep this up while the reveal is covering it
         if (hud != null && hud.IsRevealOpen)
         {
             _shownAt = Time.unscaledTime;
@@ -97,7 +87,7 @@ public class ClickerTutorial : MonoBehaviour
         if (game == null || game.State.TutorialComplete)
             return;
 
-        // A wiped save drops the click count. Start over instead of continuing a stale step.
+        // save got wiped, start over
         var wiped = _clicks > 0 && game.State.TotalClicks < _clicks;
         if (!_playing || wiped)
         {
@@ -129,7 +119,7 @@ public class ClickerTutorial : MonoBehaviour
             case 2:
                 if (game.State.TotalClicks > _clicks && game.State.ClicksUntilRelic != _untilRelic)
                 {
-                    // The bar moves long before a capsule exists. Keep this prompt hidden until one spawns.
+                    // no capsule yet, hide this one
                     if (CapsuleSpawned())
                         Show(3);
                     else
@@ -245,7 +235,7 @@ public class ClickerTutorial : MonoBehaviour
 
     void OnShopPressed()
     {
-        // The buy runs in this same click. LateUpdate records the step after that.
+        // buy happens on this click, mark it done after
         if (_playing && _step == 5)
             _finishRequested = true;
     }
