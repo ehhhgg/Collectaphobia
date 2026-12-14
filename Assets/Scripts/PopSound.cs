@@ -6,8 +6,10 @@ public class PopSound : MonoBehaviour
     [SerializeField] private AudioClip popClip;
     [Tooltip("Play the pop every Nth ball. Set to 1 to pop on every ball.")]
     [SerializeField] private int ballsPerSound = 2;
+    [SerializeField] private float cooldown = 0.6f;
 
     private int ballCount;
+    private float nextPlayTime;
 
     public void RegisterBall()
     {
@@ -15,11 +17,15 @@ public class PopSound : MonoBehaviour
             return;
 
         ballCount++;
+        if (ballCount < ballsPerSound)
+            return;
 
-        if (ballCount >= ballsPerSound)
-        {
-            ballCount = 0;
-            audioSource.PlayOneShot(popClip, GameAudio.SfxOutput);
-        }
+        ballCount = 0;
+
+        if (Time.time < nextPlayTime)
+            return;
+
+        nextPlayTime = Time.time + cooldown;
+        audioSource.PlayOneShot(popClip, GameAudio.SfxOutput);
     }
 }

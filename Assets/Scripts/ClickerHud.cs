@@ -27,12 +27,15 @@ public class ClickerHud : MonoBehaviour
     [SerializeField] PhobiaReveal reveal;
     [SerializeField] Button exitButton;
     [SerializeField] ShimmerSound shimmerSound;
+    [SerializeField] Button ascendButton;
+    [SerializeField] AscensionScreen ascensionScreen;
 
     static readonly Color Accent = new(0.95f, 0.42f, 0.55f);
 
     Coroutine _toastRoutine;
     bool _hintHidden;
     bool _hintSuppressed;
+    bool _ascendOffered;
     AscensionSystem _ascension;
 
     bool OnAscensionRun()
@@ -78,8 +81,50 @@ public class ClickerHud : MonoBehaviour
         if (exitButton != null)
             exitButton.onClick.AddListener(QuitGame);
 
+        if (ascendButton != null)
+            ascendButton.onClick.AddListener(OpenAscendScreen);
+
         game.StateChanged += Refresh;
         Refresh();
+    }
+
+    public void OfferAscend()
+    {
+        _ascendOffered = true;
+        ApplyAscendButton();
+    }
+
+    void OpenAscendScreen()
+    {
+        if (!CollectionComplete())
+        {
+            _ascendOffered = false;
+            ApplyAscendButton();
+            return;
+        }
+
+        if (ascensionScreen == null)
+            ascensionScreen = FindAnyObjectByType<AscensionScreen>();
+        if (ascensionScreen != null)
+            ascensionScreen.Show();
+    }
+
+    void ApplyAscendButton()
+    {
+        if (ascendButton == null)
+            return;
+
+        if (!CollectionComplete())
+            _ascendOffered = false;
+
+        ascendButton.gameObject.SetActive(_ascendOffered);
+    }
+
+    bool CollectionComplete()
+    {
+        if (_ascension == null)
+            _ascension = FindAnyObjectByType<AscensionSystem>();
+        return _ascension != null && _ascension.IsComplete();
     }
 
     public void SpawnClickPopup()
@@ -180,6 +225,8 @@ public class ClickerHud : MonoBehaviour
 
     void Refresh()
     {
+        ApplyAscendButton();
+
         if (courageText == null || game == null)
             return;
 

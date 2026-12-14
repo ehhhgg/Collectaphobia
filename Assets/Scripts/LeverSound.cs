@@ -4,18 +4,12 @@ public class LeverSound : MonoBehaviour
 {
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip leverClip;
-    [SerializeField] private int clicksPerSound = 4;
 
-    private int clickCount;
-
-    public void RegisterClick()
+    public void Play()
     {
-        clickCount++;
+        if (audioSource == null || leverClip == null)
+            return;
 
-        if (clickCount >= clicksPerSound)
-        {
-            clickCount = 0;
-            audioSource.PlayOneShot(leverClip);
-        }
+        audioSource.PlayOneShot(leverClip, GameAudio.SfxOutput);
     }
 }

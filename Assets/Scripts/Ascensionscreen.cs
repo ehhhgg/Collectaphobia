@@ -11,13 +11,14 @@ public class AscensionScreen : MonoBehaviour
     [SerializeField] UnityEngine.UI.Text rewardText;
     [SerializeField] Button ascendButton;
     [SerializeField] Button keepPlayingButton;
+    [SerializeField] ClickerHud hud;
 
     void Awake()
     {
         if (ascendButton != null)
             ascendButton.onClick.AddListener(OnAscendPressed);
         if (keepPlayingButton != null)
-            keepPlayingButton.onClick.AddListener(Hide);
+            keepPlayingButton.onClick.AddListener(OnKeepPlaying);
 
         if (ascension != null)
             ascension.CollectionCompleted += Show;
@@ -68,6 +69,16 @@ public class AscensionScreen : MonoBehaviour
     {
         if (root != null)
             root.SetActive(false);
+    }
+
+    // popup goes away, the hud button stays until they actually ascend
+    void OnKeepPlaying()
+    {
+        Hide();
+        if (hud == null)
+            hud = FindAnyObjectByType<ClickerHud>();
+        if (hud != null)
+            hud.OfferAscend();
     }
 
     void OnAscendPressed()
