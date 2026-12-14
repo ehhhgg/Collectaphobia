@@ -33,6 +33,14 @@ public class ClickerHud : MonoBehaviour
     Coroutine _toastRoutine;
     bool _hintHidden;
     bool _hintSuppressed;
+    AscensionSystem _ascension;
+
+    bool OnAscensionRun()
+    {
+        if (_ascension == null)
+            _ascension = FindAnyObjectByType<AscensionSystem>();
+        return _ascension != null && _ascension.Count > 0;
+    }
 
     public void SuppressHint(bool suppress)
     {
@@ -55,11 +63,11 @@ public class ClickerHud : MonoBehaviour
 
         if (shopRows != null)
         {
-            foreach (var row in shopRows)
+            foreach (AutoClickerShopRow row in shopRows)
             {
                 if (row == null || row.buyButton == null)
                     continue;
-                var id = row.autoId;
+                string id = row.autoId;
                 row.buyButton.onClick.AddListener(() => game.TryBuy(id));
             }
         }
@@ -79,18 +87,18 @@ public class ClickerHud : MonoBehaviour
         if (clickPopupTemplate == null || canvasRect == null)
             return;
 
-        var popup = Instantiate(clickPopupTemplate, canvasRect);
+        Text popup = Instantiate(clickPopupTemplate, canvasRect);
         popup.gameObject.SetActive(true);
         popup.color = Accent;
 
         if (UnityEngine.InputSystem.Pointer.current != null)
         {
-            var screen = UnityEngine.InputSystem.Pointer.current.position.ReadValue();
+            Vector2 screen = UnityEngine.InputSystem.Pointer.current.position.ReadValue();
             RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 canvasRect,
                 screen,
                 popup.canvas.worldCamera,
-                out var local);
+                out Vector2 local);
             popup.rectTransform.anchoredPosition = local + Vector2.up * 40f;
         }
 
@@ -101,6 +109,13 @@ public class ClickerHud : MonoBehaviour
 
     public void ShowFirstUnlock(PhobiaDefinition def)
     {
+        // no big reveal on an ascension run
+        if (OnAscensionRun())
+        {
+            ShowRelicToast(def);
+            return;
+        }
+
         HideHint();
         if (def != null && shimmerSound != null)
             shimmerSound.PlayShimmer();
@@ -130,9 +145,9 @@ public class ClickerHud : MonoBehaviour
         HideHint();
         if (def == null)
             return;
-        if (firstTime && shimmerSound != null)
+        if (firstTime && shimmerSound != null && !OnAscensionRun())
             shimmerSound.PlayShimmer();
-        if (reveal != null)
+        if (reveal != null && !OnAscensionRun())
             reveal.ShowMerge(def, firstTime);
         ShowToast($"Merged into {def.Label}  ·  {RarityStyle.Label(def.rarity)}", RarityStyle.Color(def.rarity), 2.6f);
         RefreshInventory();
@@ -180,16 +195,16 @@ public class ClickerHud : MonoBehaviour
 
         if (shopRows != null && game.Catalog != null)
         {
-            foreach (var row in shopRows)
+            foreach (AutoClickerShopRow row in shopRows)
             {
                 if (row == null)
                     continue;
-                var def = game.Catalog.AutoById(row.autoId);
+                AutoClickerDefinition def = game.Catalog.AutoById(row.autoId);
                 if (def == null)
                     continue;
 
-                var owned = game.State.AutoCount(def.id);
-                var cost = GameState.CostFor(def, owned);
+                int owned = game.State.AutoCount(def.id);
+                int cost = GameState.CostFor(def, owned);
                 if (row.costLabel != null)
                     row.costLabel.text = owned > 0 ? $"{Format(cost)}\n×{owned}" : Format(cost);
                 if (row.buyButton != null)
@@ -205,13 +220,13 @@ public class ClickerHud : MonoBehaviour
         if (rarityCounts == null)
             return;
 
-        foreach (var binding in rarityCounts)
+        foreach (RarityCountLabel binding in rarityCounts)
         {
             if (binding == null || binding.label == null)
                 continue;
-            var count = game.State.RelicCount(binding.rarity);
+            int count = game.State.RelicCount(binding.rarity);
             binding.label.text = $"{ShortLabel(binding.rarity)} {count}";
-            var color = RarityStyle.Color(binding.rarity);
+            Color color = RarityStyle.Color(binding.rarity);
             binding.label.color = count > 0 ? color : new Color(color.r, color.g, color.b, 0.35f);
         }
     }
@@ -227,7 +242,7 @@ public class ClickerHud : MonoBehaviour
             return;
         }
 
-        if (game.PendingCount > 0)
+        if (game.PendingCount > 0 && !game.AutoOpensCapsules)
         {
             hintText.gameObject.SetActive(true);
             hintText.text = game.PendingCount == 1 ? "click a ball" : $"click a ball  ×{game.PendingCount}";
@@ -235,7 +250,7 @@ public class ClickerHud : MonoBehaviour
             return;
         }
 
-        if (_hintHidden)
+        if (_hintHidden || game.AutoOpensCapsules)
             hintText.gameObject.SetActive(false);
     }
 
@@ -252,7 +267,7 @@ public class ClickerHud : MonoBehaviour
         toastText.text = message;
         toastText.color = color;
         yield return new WaitForSeconds(hold);
-        var t = 0f;
+        float t = 0f;
         while (t < 0.4f)
         {
             t += Time.deltaTime;
@@ -266,13 +281,13 @@ public class ClickerHud : MonoBehaviour
 
     IEnumerator FloatAndFade(Text label)
     {
-        var t = 0f;
-        var start = label.rectTransform.anchoredPosition;
-        var color = label.color;
+        float t = 0f;
+        Vector2 start = label.rectTransform.anchoredPosition;
+        Color color = label.color;
         while (t < 0.6f)
         {
             t += Time.deltaTime;
-            var u = t / 0.6f;
+            float u = t / 0.6f;
             label.rectTransform.anchoredPosition = start + Vector2.up * (80f * u);
             color.a = 1f - u;
             label.color = color;

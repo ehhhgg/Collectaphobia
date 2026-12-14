@@ -1,12 +1,19 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.Utilities;
 
 public class SaveResetCheat : MonoBehaviour
 {
     static readonly Key[] Sequence =
     {
         Key.P, Key.H, Key.O, Key.B, Key.I, Key.A
+    };
+
+    // w i n, same timeout as the wipe
+    static readonly Key[] WinSequence =
+    {
+        Key.W, Key.I, Key.N
     };
 
     [SerializeField] SaveSystem save;
@@ -17,8 +24,11 @@ public class SaveResetCheat : MonoBehaviour
 
     int _index;
     float _lastKeyTime;
+    int _winIndex;
+    float _lastWinKeyTime;
     float _touchStart = -1f;
     float _cooldownUntil;
+    ClickerGame _game;
 
     void Awake()
     {
@@ -26,6 +36,8 @@ public class SaveResetCheat : MonoBehaviour
             save = GetComponent<SaveSystem>();
         if (hud == null)
             hud = GetComponentInChildren<ClickerHud>(true);
+        if (_game == null)
+            _game = GetComponent<ClickerGame>();
     }
 
     void Update()
@@ -36,33 +48,42 @@ public class SaveResetCheat : MonoBehaviour
 
     void PollKeyboard()
     {
-        var kb = Keyboard.current;
+        Keyboard kb = Keyboard.current;
         if (kb == null)
             return;
 
-        if (_index > 0 && Time.unscaledTime - _lastKeyTime > keyTimeout)
-            _index = 0;
+        PollSequence(kb, Sequence, ref _index, ref _lastKeyTime, Wipe);
+        PollSequence(kb, WinSequence, ref _winIndex, ref _lastWinKeyTime, GrantWin);
+    }
 
-        var want = Control(kb, Sequence[_index]);
+    void PollSequence(Keyboard kb, Key[] sequence, ref int index, ref float lastKeyTime, System.Action onDone)
+    {
+        if (sequence == null || sequence.Length == 0)
+            return;
+
+        if (index > 0 && Time.unscaledTime - lastKeyTime > keyTimeout)
+            index = 0;
+
+        KeyControl want = Control(kb, sequence[index]);
         if (want != null && want.wasPressedThisFrame)
         {
-            _index++;
-            _lastKeyTime = Time.unscaledTime;
-            if (_index >= Sequence.Length)
+            index++;
+            lastKeyTime = Time.unscaledTime;
+            if (index >= sequence.Length)
             {
-                _index = 0;
-                Wipe();
+                index = 0;
+                onDone();
             }
 
             return;
         }
 
-        for (var i = 0; i < Sequence.Length; i++)
+        for (int i = 0; i < sequence.Length; i++)
         {
-            var control = Control(kb, Sequence[i]);
+            KeyControl control = Control(kb, sequence[i]);
             if (control != null && control.wasPressedThisFrame)
             {
-                _index = 0;
+                index = 0;
                 return;
             }
         }
@@ -70,7 +91,7 @@ public class SaveResetCheat : MonoBehaviour
 
     static KeyControl Control(Keyboard kb, Key key)
     {
-        var index = (int)key - 1;
+        int index = (int)key - 1;
         if (index < 0 || index >= kb.allKeys.Count)
             return null;
         return kb[key];
@@ -81,13 +102,13 @@ public class SaveResetCheat : MonoBehaviour
         if (touchFingers <= 0 || touchHoldSeconds <= 0f)
             return;
 
-        var ts = Touchscreen.current;
+        Touchscreen ts = Touchscreen.current;
         if (ts == null)
             return;
 
-        var held = 0;
-        var touches = ts.touches;
-        for (var i = 0; i < touches.Count; i++)
+        int held = 0;
+        ReadOnlyArray<TouchControl> touches = ts.touches;
+        for (int i = 0; i < touches.Count; i++)
         {
             if (touches[i].press.isPressed)
                 held++;
@@ -118,5 +139,16 @@ public class SaveResetCheat : MonoBehaviour
             save.ResetProgress();
         if (hud != null)
             hud.ShowToast("Save cleared", new Color(0.86f, 0.74f, 0.42f), 2.2f);
+    }
+
+    void GrantWin()
+    {
+        if (_game == null)
+            _game = GetComponent<ClickerGame>();
+        if (_game == null || _game.GrantNonSecretPhobias() <= 0)
+            return;
+
+        if (hud != null)
+            hud.ShowToast("1 of each phobia", new Color(0.86f, 0.74f, 0.42f), 2.2f);
     }
 }

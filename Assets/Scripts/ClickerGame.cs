@@ -14,16 +14,27 @@ public class ClickerGame : MonoBehaviour
 
     float _autoBank;
     string _missionReadyToastId;
+    AscensionSystem _ascension;
 
     public event System.Action StateChanged;
 
     void Awake()
     {
         State.ClicksUntilRelic = RollRelicThreshold();
+        _ascension = FindAnyObjectByType<AscensionSystem>();
+        if (world != null)
+            world.CapsuleOpened += CollectCapsule;
+    }
+
+    void OnDestroy()
+    {
+        if (world != null)
+            world.CapsuleOpened -= CollectCapsule;
     }
 
     void Start()
     {
+        RefreshAscension();
         Notify();
     }
 
@@ -31,7 +42,7 @@ public class ClickerGame : MonoBehaviour
     {
         TickMissions();
 
-        var cps = State.ClicksPerSecond(catalog);
+        float cps = State.ClicksPerSecond(catalog);
         if (cps <= 0f)
             return;
 
@@ -48,15 +59,9 @@ public class ClickerGame : MonoBehaviour
         if (hud != null && hud.IsRevealOpen)
             return;
 
-        if (world != null && world.TryOpenBall(out var def) && def != null)
+        if (world != null && world.TryOpenBall(out PhobiaDefinition def) && def != null)
         {
-            var firstTime = !State.IsPhobiaDiscovered(def.id);
-            State.AddPhobia(def.id, def.rarity);
-            if (firstTime)
-                hud.ShowFirstUnlock(def);
-            else
-                hud.ShowRelicToast(def);
-            Notify();
+            CollectCapsule(def);
             return;
         }
 
@@ -72,34 +77,61 @@ public class ClickerGame : MonoBehaviour
         if (seconds <= 0d)
             return 0d;
 
-        var cps = State.ClicksPerSecond(catalog);
+        float cps = State.ClicksPerSecond(catalog);
         if (cps <= 0f)
             return 0d;
 
-        var exact = cps * seconds;
-        var gained = Math.Floor(exact);
-        State.Courage += gained;
+        double exact = cps * seconds;
+        double gained = Math.Floor(exact);
+        double paid = ScaleCourage(gained);
+        State.Courage += paid;
         _autoBank += (float)(exact - gained);
-        return gained;
+        return paid;
     }
 
     public void AfterSaveRestored()
     {
+        RefreshAscension();
         Notify();
         SecretPickup.RefreshAll(this);
     }
 
-    public void ResetProgress()
+    public void ResetProgress(bool keepTutorial = false)
     {
         _autoBank = 0f;
         _missionReadyToastId = null;
         State.Clear();
+        // true keeps the tutorial finished
+        if (keepTutorial)
+            State.TutorialComplete = true;
         State.ClicksUntilRelic = RollRelicThreshold();
         if (world != null)
             world.ClearDrops();
 
+        RefreshAscension();
         Notify();
         SecretPickup.RefreshAll(this);
+    }
+
+    public void RefreshAscension()
+    {
+        if (_ascension == null)
+            _ascension = FindAnyObjectByType<AscensionSystem>();
+        if (world != null)
+            world.AutoOpen = _ascension != null && _ascension.HasAutoOpener;
+    }
+
+    public bool AutoOpensCapsules => world != null && world.AutoOpen;
+
+    void CollectCapsule(PhobiaDefinition def)
+    {
+        bool firstTime = !State.IsPhobiaDiscovered(def.id);
+        State.AddPhobia(def.id, def.rarity);
+        if (firstTime)
+            hud.ShowFirstUnlock(def);
+        else
+            hud.ShowRelicToast(def);
+        Notify();
     }
 
     public bool TryCollectSecret(string phobiaId)
@@ -107,7 +139,7 @@ public class ClickerGame : MonoBehaviour
         if (catalog == null || string.IsNullOrEmpty(phobiaId))
             return false;
 
-        var def = catalog.PhobiaById(phobiaId);
+        PhobiaDefinition def = catalog.PhobiaById(phobiaId);
         if (def == null || !def.IsSecret)
             return false;
         if (State.PhobiaCount(def.id) > 0)
@@ -121,13 +153,35 @@ public class ClickerGame : MonoBehaviour
         return true;
     }
 
+    public int GrantNonSecretPhobias()
+    {
+        if (catalog == null || catalog.phobias == null)
+            return 0;
+
+        int granted = 0;
+        for (int i = 0; i < catalog.phobias.Length; i++)
+        {
+            PhobiaDefinition def = catalog.phobias[i];
+            if (def == null || string.IsNullOrEmpty(def.id) || def.IsSecret)
+                continue;
+
+            State.AddPhobia(def.id, def.rarity);
+            granted++;
+        }
+
+        if (granted > 0)
+            Notify();
+
+        return granted;
+    }
+
     public bool TryBuy(string autoId)
     {
-        var def = catalog.AutoById(autoId);
+        AutoClickerDefinition def = catalog.AutoById(autoId);
         if (def == null)
             return false;
 
-        var cost = GameState.CostFor(def, State.AutoCount(def.id));
+        int cost = GameState.CostFor(def, State.AutoCount(def.id));
         if (State.Courage < cost)
             return false;
 
@@ -142,10 +196,10 @@ public class ClickerGame : MonoBehaviour
         if (catalog == null || string.IsNullOrEmpty(phobiaId))
             return false;
 
-        var def = catalog.PhobiaById(phobiaId);
+        PhobiaDefinition def = catalog.PhobiaById(phobiaId);
         if (def == null || def.IsSecret || State.PhobiaCount(phobiaId) <= 0)
             return false;
-        var job = MissionRules.JobById(jobId);
+        JobDefinition job = MissionRules.JobById(jobId);
         if (State.IsPhobiaOnMission(phobiaId))
             return false;
         if (State.MissionForJob(job.id) != null)
@@ -167,18 +221,18 @@ public class ClickerGame : MonoBehaviour
 
     public bool TryClaimMission(string phobiaId)
     {
-        var mission = State.MissionFor(phobiaId);
+        MissionRecord mission = State.MissionFor(phobiaId);
         if (mission == null || !mission.IsComplete)
             return false;
 
-        var reward = MissionRules.Reward((Rarity)mission.rarity, mission.collectedAtStart, mission.missionId);
+        double reward = ScaleCourage(MissionRules.Reward((Rarity)mission.rarity, mission.collectedAtStart, mission.missionId));
         State.Courage += reward;
         State.Missions.Remove(mission);
         if (_missionReadyToastId == phobiaId)
             _missionReadyToastId = null;
 
-        var def = catalog != null ? catalog.PhobiaById(phobiaId) : null;
-        var name = def != null ? def.Label : "Phobia";
+        PhobiaDefinition def = catalog != null ? catalog.PhobiaById(phobiaId) : null;
+        string name = def != null ? def.Label : "Phobia";
         if (hud != null)
             hud.ShowToast($"{name} gathered  +{FormatCourage(reward)} Courage", RarityStyle.Color((Rarity)mission.rarity), 2.4f);
         Notify();
@@ -194,7 +248,7 @@ public class ClickerGame : MonoBehaviour
             return false;
         }
 
-        var def = catalog.PhobiaById(phobiaId);
+        PhobiaDefinition def = catalog.PhobiaById(phobiaId);
         if (def == null || State.PhobiaCount(phobiaId) <= 0)
         {
             reason = "Select an unlocked phobia to merge.";
@@ -207,7 +261,7 @@ public class ClickerGame : MonoBehaviour
             return false;
         }
 
-        if (!MergeRules.TryNextRarity(def.rarity, out var next))
+        if (!MergeRules.TryNextRarity(def.rarity, out Rarity next))
         {
             reason = "Legendary phobias cannot be merged.";
             return false;
@@ -236,22 +290,22 @@ public class ClickerGame : MonoBehaviour
 
     public bool TryMerge(string phobiaId)
     {
-        if (!CanMerge(phobiaId, out var reason))
+        if (!CanMerge(phobiaId, out string reason))
         {
             if (hud != null && !string.IsNullOrEmpty(reason))
                 hud.ShowToast(reason, new Color(0.95f, 0.42f, 0.55f));
             return false;
         }
 
-        var source = catalog.PhobiaById(phobiaId);
-        if (!MergeRules.TryNextRarity(source.rarity, out var next))
+        PhobiaDefinition source = catalog.PhobiaById(phobiaId);
+        if (!MergeRules.TryNextRarity(source.rarity, out Rarity next))
             return false;
 
-        var result = catalog.RandomPhobiaOfExact(next);
+        PhobiaDefinition result = catalog.RandomPhobiaOfExact(next);
         if (result == null)
             return false;
 
-        var firstTime = !State.IsPhobiaDiscovered(result.id);
+        bool firstTime = !State.IsPhobiaDiscovered(result.id);
         if (!State.TrySpendPhobias(phobiaId, source.rarity, MergeRules.Cost))
             return false;
 
@@ -267,15 +321,15 @@ public class ClickerGame : MonoBehaviour
     {
         if (catalog == null)
             return 0d;
-        var def = catalog.PhobiaById(phobiaId);
+        PhobiaDefinition def = catalog.PhobiaById(phobiaId);
         if (def == null)
             return 0d;
-        return MissionRules.Reward(def.rarity, State.PhobiaCount(phobiaId), jobId);
+        return ScaleCourage(MissionRules.Reward(def.rarity, State.PhobiaCount(phobiaId), jobId));
     }
 
     void TickMissions()
     {
-        var ready = State.FirstCompletableMission();
+        MissionRecord ready = State.FirstCompletableMission();
         if (ready == null)
         {
             _missionReadyToastId = null;
@@ -300,9 +354,21 @@ public class ClickerGame : MonoBehaviour
         return $"{value / 1_000_000d:0.00}M";
     }
 
+    // bake the multiplier in here
+    public double ScaleCourage(double amount)
+    {
+        if (amount <= 0d)
+            return 0d;
+        if (_ascension == null)
+            _ascension = FindAnyObjectByType<AscensionSystem>();
+        if (_ascension == null)
+            return amount;
+        return amount * _ascension.Multiplier;
+    }
+
     void RegisterClick()
     {
-        State.Courage += 1d;
+        State.Courage += ScaleCourage(1d);
         State.TotalClicks += 1;
         State.ClicksUntilRelic -= 1;
 
@@ -314,9 +380,9 @@ public class ClickerGame : MonoBehaviour
 
     void DropRelic()
     {
-        var rarity = RollRarity();
+        Rarity rarity = RollRarity();
         State.ClicksUntilRelic = RollRelicThreshold();
-        var def = catalog != null ? catalog.RandomPhobiaOf(rarity) : null;
+        PhobiaDefinition def = catalog != null ? catalog.RandomPhobiaOf(rarity) : null;
         if (def != null)
             world.StorePhobia(def);
     }
@@ -328,7 +394,7 @@ public class ClickerGame : MonoBehaviour
 
     static Rarity RollRarity()
     {
-        var roll = UnityEngine.Random.value;
+        float roll = UnityEngine.Random.value;
         if (roll < 0.02f)
             return Rarity.Legendary;
         if (roll < 0.08f)

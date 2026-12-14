@@ -8,18 +8,23 @@ public static class PhobiaSaveMenu
     {
         if (!EditorUtility.DisplayDialog(
                 "Clear Save Data",
-                "This wipes Courage, collection, auto-clickers, and missions.",
+                "This wipes Courage, collection, auto-clickers, missions, and ascension level.",
                 "Clear",
                 "Cancel"))
             return;
 
         SaveSystem.DeleteSavedData();
+        AscensionSystem.DeleteSavedCount();
 
         if (Application.isPlaying)
         {
-            var save = Object.FindAnyObjectByType<SaveSystem>();
+            SaveSystem save = Object.FindAnyObjectByType<SaveSystem>();
             if (save != null)
                 save.ResetProgress();
+
+            AscensionSystem ascension = Object.FindAnyObjectByType<AscensionSystem>();
+            if (ascension != null)
+                ascension.ClearProgress();
         }
 
         Debug.Log("Phobia save data cleared.");

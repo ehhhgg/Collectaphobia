@@ -1,28 +1,29 @@
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
 public class AscensionScreen : MonoBehaviour
 {
     [SerializeField] AscensionSystem ascension;
 
     [SerializeField] GameObject root;
-    [SerializeField] TMP_Text titleText;
-    [SerializeField] TMP_Text statsText;
-    [SerializeField] TMP_Text rewardText;
+    [SerializeField] UnityEngine.UI.Text titleText;
+    [SerializeField] UnityEngine.UI.Text statsText;
+    [SerializeField] UnityEngine.UI.Text rewardText;
     [SerializeField] Button ascendButton;
     [SerializeField] Button keepPlayingButton;
 
     void Awake()
     {
-        ascendButton.onClick.AddListener(OnAscendPressed);
-        keepPlayingButton.onClick.AddListener(Hide);
-        root.SetActive(false);
-    }
+        if (ascendButton != null)
+            ascendButton.onClick.AddListener(OnAscendPressed);
+        if (keepPlayingButton != null)
+            keepPlayingButton.onClick.AddListener(Hide);
 
-    void Start()
-    {
-        ascension.CollectionCompleted += Show;
+        if (ascension != null)
+            ascension.CollectionCompleted += Show;
+
+        if (root != null)
+            root.SetActive(false);
     }
 
     void OnDestroy()
@@ -33,23 +34,46 @@ public class AscensionScreen : MonoBehaviour
 
     public void Show()
     {
-        titleText.text = "ALL PHOBIAS CONQUERED";
-        statsText.text =
-            $"Total clicks: {ascension.TotalClicks:N0}\n" +
-            $"Ascensions: {ascension.Count}";
-        rewardText.text =
-            $"Ascend to restart and earn <b>x{ascension.NextMultiplier:0.##}</b> courage permanently.\n" +
-            $"(Currently x{ascension.Multiplier:0.##})\n\n" +
-            "All courage and collected phobias will be reset.";
+        if (ascension == null)
+            return;
+
+        if (titleText != null)
+            titleText.text = "ALL PHOBIAS CONQUERED";
+        if (statsText != null)
+            statsText.text =
+                $"Total clicks: {ascension.TotalClicks:N0}\n" +
+                $"Ascensions: {ascension.Count}";
+        if (rewardText != null)
+        {
+            if (!ascension.HasAutoOpener)
+                rewardText.text =
+                    "Ascend to restart and unlock an <b>auto opener</b>.\n" +
+                    "Capsules open on their own after that.\n\n" +
+                    "All courage and collected phobias will be reset.";
+            else
+                rewardText.text =
+                    $"Ascend to restart and earn <b>x{ascension.NextMultiplier:0.##}</b> courage permanently.\n" +
+                    $"(Currently x{ascension.Multiplier:0.##}.)\n\n" +
+                    "All courage and collected phobias will be reset.";
+        }
+
+        if (root == null)
+            return;
 
         root.SetActive(true);
+        root.transform.SetAsLastSibling();
     }
 
-    void Hide() => root.SetActive(false);
+    void Hide()
+    {
+        if (root != null)
+            root.SetActive(false);
+    }
 
     void OnAscendPressed()
     {
-        ascension.Ascend();
+        if (ascension != null)
+            ascension.Ascend();
         Hide();
     }
 }

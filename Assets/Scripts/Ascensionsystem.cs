@@ -1,23 +1,27 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
+// before the save loads (offline courage)
+[DefaultExecutionOrder(-50)]
 public class AscensionSystem : MonoBehaviour
 {
     const string CountKey = "AscensionCount";
 
     [SerializeField] ClickerGame game;
-    [SerializeField] int totalPhobias = 20;          // set to your real phobia count
-    [SerializeField] float bonusPerAscension = 0.5f; // +50% courage per ascension
+    [SerializeField] int totalPhobias;               // filled from the non-secret catalog
+    [SerializeField] float bonusPerAscension = 0.5f; // +50% after the first
 
     public int Count { get; private set; }
-    public float Multiplier => 1f + Count * bonusPerAscension;
-    public float NextMultiplier => 1f + (Count + 1) * bonusPerAscension;
+    public bool HasAutoOpener => Count >= 1;
+    // first one's the opener
+    public float Multiplier => 1f + Mathf.Max(0, Count - 1) * bonusPerAscension;
+    public float NextMultiplier => 1f + Count * bonusPerAscension;
     public long TotalClicks => game.State.TotalClicks;
 
     /// <summary>Raised when the collection becomes complete (and on launch if already complete).</summary>
     public event Action CollectionCompleted;
 
-    double _lastCourage;
     int _lastOwned;
 
     void Awake()
@@ -26,11 +30,13 @@ public class AscensionSystem : MonoBehaviour
             game = FindAnyObjectByType<ClickerGame>();
 
         Count = PlayerPrefs.GetInt(CountKey, 0);
+        totalPhobias = NonSecretCount(game != null ? game.Catalog : null);
+        if (totalPhobias <= 0)
+            Debug.LogWarning("AscensionSystem: catalog has no non-secret phobias.", this);
     }
 
     void Start()
     {
-        _lastCourage = game.State.Courage;
         _lastOwned = OwnedCount();
 
         game.StateChanged += OnStateChanged;
@@ -45,25 +51,10 @@ public class AscensionSystem : MonoBehaviour
             game.StateChanged -= OnStateChanged;
     }
 
-    // Boost every courage gain by (multiplier - 1). Spending lowers courage and is ignored.
-    void LateUpdate()
-    {
-        var courage = game.State.Courage;
-        var gained = courage - _lastCourage;
-
-        if (gained > 0d && Multiplier > 1f)
-        {
-            courage += gained * (Multiplier - 1f);
-            game.State.Courage = courage;
-        }
-
-        _lastCourage = courage;
-    }
-
     void OnStateChanged()
     {
-        var owned = OwnedCount();
-        var justCompleted = owned != _lastOwned && IsComplete();
+        int owned = OwnedCount();
+        bool justCompleted = owned != _lastOwned && IsComplete();
         _lastOwned = owned;
 
         if (justCompleted)
@@ -72,13 +63,13 @@ public class AscensionSystem : MonoBehaviour
 
     int OwnedCount()
     {
-        var owned = 0;
-        var catalog = game != null ? game.Catalog : null;
-        foreach (var pair in game.State.PhobiaCounts)
+        int owned = 0;
+        ClickerCatalog catalog = game != null ? game.Catalog : null;
+        foreach (KeyValuePair<string, int> pair in game.State.PhobiaCounts)
         {
             if (pair.Value <= 0)
                 continue;
-            var def = catalog != null ? catalog.PhobiaById(pair.Key) : null;
+            PhobiaDefinition def = catalog != null ? catalog.PhobiaById(pair.Key) : null;
             if (def != null && def.IsSecret)
                 continue;
             owned++;
@@ -99,11 +90,48 @@ public class AscensionSystem : MonoBehaviour
 
         // Delete the saved game first so a fresh start is what loads next launch.
         SaveSystem.DeleteSavedData();
-        game.ResetProgress();      // existing full reset
+        game.ResetProgress(true); // true keeps tutorialComplete
+        SaveSystem save = game.GetComponent<SaveSystem>();
+        if (save != null)
+            save.SaveNow(); // otherwise the tutorial plays again
         game.AfterSaveRestored();  // refresh the UI
 
-        _lastCourage = game.State.Courage;
         _lastOwned = 0;
         PlayerPrefs.Save();
+    }
+
+    public static void DeleteSavedCount()
+    {
+        PlayerPrefs.DeleteKey(CountKey);
+        PlayerPrefs.Save();
+    }
+
+    // editor menu wipe, not an ascension
+    public void ClearProgress()
+    {
+        Count = 0;
+        DeleteSavedCount();
+        if (game == null)
+            return;
+
+        _lastOwned = OwnedCount();
+        game.RefreshAscension();
+    }
+
+    // skip secrets
+    static int NonSecretCount(ClickerCatalog catalog)
+    {
+        if (catalog == null || catalog.phobias == null)
+            return 0;
+
+        int total = 0;
+        foreach (PhobiaDefinition def in catalog.phobias)
+        {
+            if (def == null || string.IsNullOrEmpty(def.id) || def.IsSecret)
+                continue;
+            total++;
+        }
+
+        return total;
     }
 }

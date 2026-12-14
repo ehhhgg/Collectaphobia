@@ -125,21 +125,21 @@ public class PhobiaReveal : MonoBehaviour
 
         if (artistText != null)
         {
-            var hasArtist = !string.IsNullOrWhiteSpace(def.artist);
+            bool hasArtist = !string.IsNullOrWhiteSpace(def.artist);
             artistText.gameObject.SetActive(hasArtist);
             artistText.text = hasArtist ? $"Art by {def.artist.Trim()}" : "";
         }
 
         if (descriptionText != null)
         {
-            var hasDescription = !string.IsNullOrWhiteSpace(def.description);
+            bool hasDescription = !string.IsNullOrWhiteSpace(def.description);
             descriptionText.gameObject.SetActive(hasDescription);
             descriptionText.text = hasDescription ? def.description.Trim() : "";
         }
 
         if (artView != null)
         {
-            var hasArt = def.art != null;
+            bool hasArt = def.art != null;
             artView.gameObject.SetActive(hasArt);
             artView.texture = def.art;
         }
@@ -155,7 +155,7 @@ public class PhobiaReveal : MonoBehaviour
 
         _model = Instantiate(def.prefab, pivot);
         _model.name = def.Label;
-        foreach (var col in _model.GetComponentsInChildren<Collider>())
+        foreach (Collider col in _model.GetComponentsInChildren<Collider>())
             col.enabled = false;
 
         FitToView(_model);
@@ -173,16 +173,16 @@ public class PhobiaReveal : MonoBehaviour
 
     static void FitToView(GameObject go)
     {
-        var renderers = go.GetComponentsInChildren<Renderer>();
+        Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
         if (renderers.Length == 0)
             return;
 
-        var bounds = Encapsulate(renderers);
-        var extent = Mathf.Max(bounds.size.x, bounds.size.y, 0.01f);
+        Bounds bounds = Encapsulate(renderers);
+        float extent = Mathf.Max(bounds.size.x, bounds.size.y, 0.01f);
         go.transform.localScale *= 1.1f / extent;
 
         bounds = Encapsulate(go.GetComponentsInChildren<Renderer>());
-        var parent = go.transform.parent;
+        Transform parent = go.transform.parent;
         if (parent == null)
             return;
         go.transform.position += parent.position - bounds.center;
@@ -190,8 +190,8 @@ public class PhobiaReveal : MonoBehaviour
 
     static Bounds Encapsulate(Renderer[] renderers)
     {
-        var bounds = renderers[0].bounds;
-        for (var i = 1; i < renderers.Length; i++)
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
             bounds.Encapsulate(renderers[i].bounds);
         return bounds;
     }

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// first screen, fill the bar then open Title
+// fill the bar, then Title
 public class LoadingScreen : MonoBehaviour
 {
     public const string TitleSceneName = "Title";
@@ -51,7 +51,7 @@ public class LoadingScreen : MonoBehaviour
             yield break;
         }
 
-        var op = SceneManager.LoadSceneAsync(titleSceneName);
+        AsyncOperation op = SceneManager.LoadSceneAsync(titleSceneName);
         if (op == null)
         {
             Debug.LogError($"LoadingScreen could not load '{titleSceneName}'.", this);
@@ -59,7 +59,7 @@ public class LoadingScreen : MonoBehaviour
         }
 
         op.allowSceneActivation = false;
-        var elapsed = 0f;
+        float elapsed = 0f;
         while (op.progress < 0.9f && elapsed < 8f)
         {
             elapsed += Time.unscaledDeltaTime;
@@ -80,8 +80,8 @@ public class LoadingScreen : MonoBehaviour
 
     float DisplayedProgress(float elapsed, float loadProgress)
     {
-        var timeT = minimumSeconds <= 0f ? 1f : Mathf.Clamp01(elapsed / minimumSeconds);
-        var loadT = Mathf.Clamp01(loadProgress / 0.9f);
+        float timeT = minimumSeconds <= 0f ? 1f : Mathf.Clamp01(elapsed / minimumSeconds);
+        float loadT = Mathf.Clamp01(loadProgress / 0.9f);
         return Mathf.Min(timeT, loadT);
     }
 

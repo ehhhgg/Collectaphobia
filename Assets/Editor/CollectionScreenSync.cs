@@ -14,15 +14,15 @@ public static class CollectionScreenSync
     [MenuItem("Phobia/Sync Collection Screen")]
     public static void SyncFromCatalog()
     {
-        var catalog = LoadCatalog();
-        var screens = FindScreens();
+        ClickerCatalog catalog = LoadCatalog();
+        List<CollectionScreen> screens = FindScreens();
         if (screens.Count == 0)
         {
             Debug.LogWarning("No CollectionScreen in a loaded scene. Open SampleScene and run Phobia/Sync Collection Screen.");
             return;
         }
 
-        foreach (var screen in screens)
+        foreach (CollectionScreen screen in screens)
             SyncScreen(screen, catalog);
 
         Debug.Log($"Collection screen synced ({screens.Count} scene{(screens.Count == 1 ? "" : "s")}).");
@@ -33,8 +33,8 @@ public static class CollectionScreenSync
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             return;
 
-        var catalog = LoadCatalog();
-        foreach (var screen in FindScreens())
+        ClickerCatalog catalog = LoadCatalog();
+        foreach (CollectionScreen screen in FindScreens())
             SyncScreen(screen, catalog);
     }
 
@@ -52,11 +52,11 @@ public static class CollectionScreenSync
 
     static void EnsureRows(CollectionScreen screen, ClickerCatalog catalog)
     {
-        var so = new SerializedObject(screen);
-        var overlay = so.FindProperty("overlay")?.objectReferenceValue as GameObject
+        SerializedObject so = new SerializedObject(screen);
+        GameObject overlay = so.FindProperty("overlay")?.objectReferenceValue as GameObject
             ?? FindChild(screen.transform, "CollectionOverlay");
-        var content = so.FindProperty("content")?.objectReferenceValue as RectTransform;
-        var empty = so.FindProperty("emptyText")?.objectReferenceValue as Text;
+        RectTransform content = so.FindProperty("content")?.objectReferenceValue as RectTransform;
+        Text empty = so.FindProperty("emptyText")?.objectReferenceValue as Text;
         if (content == null && overlay != null)
             content = overlay.transform.Find("Panel/Viewport/Content") as RectTransform;
         if (content == null)
@@ -64,7 +64,7 @@ public static class CollectionScreenSync
 
         if (catalog == null)
         {
-            var game = so.FindProperty("game")?.objectReferenceValue as ClickerGame;
+            ClickerGame game = so.FindProperty("game")?.objectReferenceValue as ClickerGame;
             catalog = game != null ? game.Catalog : LoadCatalog();
         }
 
@@ -73,13 +73,13 @@ public static class CollectionScreenSync
 
     static void EnsureWorkRows(CollectionScreen screen, ClickerCatalog catalog)
     {
-        var work = screen.GetComponentInChildren<WorkScreen>(true);
+        WorkScreen work = screen.GetComponentInChildren<WorkScreen>(true);
         if (work == null)
             return;
 
-        var overlay = work.gameObject;
-        var content = overlay.transform.Find("Panel/Viewport/Content") as RectTransform;
-        var empty = FindNamed<Text>(overlay.transform, "Panel/Viewport/Empty");
+        GameObject overlay = work.gameObject;
+        RectTransform content = overlay.transform.Find("Panel/Viewport/Content") as RectTransform;
+        Text empty = FindNamed<Text>(overlay.transform, "Panel/Viewport/Empty");
         if (content == null)
             return;
 
@@ -97,9 +97,9 @@ public static class CollectionScreenSync
 
     static void FillPhobiaRows(RectTransform content, Text empty, List<PhobiaDefinition> wanted)
     {
-        var rows = new List<CollectionRow>(content.GetComponentsInChildren<CollectionRow>(true));
-        var byId = new Dictionary<string, CollectionRow>();
-        foreach (var row in rows)
+        List<CollectionRow> rows = new List<CollectionRow>(content.GetComponentsInChildren<CollectionRow>(true));
+        Dictionary<string, CollectionRow> byId = new Dictionary<string, CollectionRow>();
+        foreach (CollectionRow row in rows)
         {
             if (row == null || string.IsNullOrEmpty(row.phobiaId))
                 continue;
@@ -112,11 +112,11 @@ public static class CollectionScreenSync
             byId[row.phobiaId] = row;
         }
 
-        var prefab = LoadRowPrefab();
-        for (var i = 0; i < wanted.Count; i++)
+        CollectionRow prefab = LoadRowPrefab();
+        for (int i = 0; i < wanted.Count; i++)
         {
-            var def = wanted[i];
-            if (!byId.TryGetValue(def.id, out var row) || row == null)
+            PhobiaDefinition def = wanted[i];
+            if (!byId.TryGetValue(def.id, out CollectionRow row) || row == null)
             {
                 row = InstantiateRow(prefab, content);
                 if (row == null)
@@ -132,7 +132,7 @@ public static class CollectionScreenSync
             row.transform.SetSiblingIndex(i);
         }
 
-        foreach (var pair in byId)
+        foreach (KeyValuePair<string, CollectionRow> pair in byId)
         {
             if (wanted.Exists(def => def.id == pair.Key))
                 continue;
@@ -148,7 +148,7 @@ public static class CollectionScreenSync
         if (prefab == null)
             return null;
 
-        var instance = PrefabUtility.InstantiatePrefab(prefab.gameObject, content) as GameObject;
+        GameObject instance = PrefabUtility.InstantiatePrefab(prefab.gameObject, content) as GameObject;
         if (instance == null)
             return null;
 
@@ -192,10 +192,10 @@ public static class CollectionScreenSync
         if (jobsRoot == null)
             return;
 
-        var prefab = LoadJobPrefab();
-        var existing = new List<WorkJobOption>(jobsRoot.GetComponentsInChildren<WorkJobOption>(true));
-        var byId = new Dictionary<string, WorkJobOption>();
-        foreach (var option in existing)
+        WorkJobOption prefab = LoadJobPrefab();
+        List<WorkJobOption> existing = new List<WorkJobOption>(jobsRoot.GetComponentsInChildren<WorkJobOption>(true));
+        Dictionary<string, WorkJobOption> byId = new Dictionary<string, WorkJobOption>();
+        foreach (WorkJobOption option in existing)
         {
             if (option == null || string.IsNullOrEmpty(option.jobId) || byId.ContainsKey(option.jobId))
             {
@@ -207,10 +207,10 @@ public static class CollectionScreenSync
             byId[option.jobId] = option;
         }
 
-        for (var i = 0; i < MissionRules.Jobs.Length; i++)
+        for (int i = 0; i < MissionRules.Jobs.Length; i++)
         {
-            var def = MissionRules.Jobs[i];
-            if (!byId.TryGetValue(def.id, out var option) || option == null)
+            JobDefinition def = MissionRules.Jobs[i];
+            if (!byId.TryGetValue(def.id, out WorkJobOption option) || option == null)
             {
                 option = InstantiateJob(prefab, jobsRoot);
                 if (option == null)
@@ -232,7 +232,7 @@ public static class CollectionScreenSync
         if (prefab == null)
             return null;
 
-        var instance = PrefabUtility.InstantiatePrefab(prefab.gameObject, parent) as GameObject;
+        GameObject instance = PrefabUtility.InstantiatePrefab(prefab.gameObject, parent) as GameObject;
         if (instance == null)
             return null;
 
@@ -260,25 +260,25 @@ public static class CollectionScreenSync
 
     static void BindJobOptions(WorkScreen work)
     {
-        var so = new SerializedObject(work);
-        var jobProp = so.FindProperty("jobs");
+        SerializedObject so = new SerializedObject(work);
+        SerializedProperty jobProp = so.FindProperty("jobs");
         if (jobProp == null)
             return;
 
-        var options = work.GetComponentsInChildren<WorkJobOption>(true);
+        WorkJobOption[] options = work.GetComponentsInChildren<WorkJobOption>(true);
         jobProp.arraySize = options.Length;
-        for (var i = 0; i < options.Length; i++)
+        for (int i = 0; i < options.Length; i++)
             jobProp.GetArrayElementAtIndex(i).objectReferenceValue = options[i];
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     static List<PhobiaDefinition> SortedPhobias(ClickerCatalog catalog)
     {
-        var defs = new List<PhobiaDefinition>();
+        List<PhobiaDefinition> defs = new List<PhobiaDefinition>();
         if (catalog == null || catalog.phobias == null)
             return defs;
 
-        foreach (var def in catalog.phobias)
+        foreach (PhobiaDefinition def in catalog.phobias)
         {
             if (def != null && !string.IsNullOrEmpty(def.id))
                 defs.Add(def);
@@ -286,7 +286,7 @@ public static class CollectionScreenSync
 
         defs.Sort((a, b) =>
         {
-            var rarity = b.rarity.CompareTo(a.rarity);
+            int rarity = b.rarity.CompareTo(a.rarity);
             return rarity != 0 ? rarity : string.CompareOrdinal(a.Label, b.Label);
         });
         return defs;
@@ -299,25 +299,25 @@ public static class CollectionScreenSync
 
     static CollectionRow LoadRowPrefab()
     {
-        var go = AssetDatabase.LoadAssetAtPath<GameObject>(RowPrefabPath);
+        GameObject go = AssetDatabase.LoadAssetAtPath<GameObject>(RowPrefabPath);
         return go != null ? go.GetComponent<CollectionRow>() : null;
     }
 
     static WorkJobOption LoadJobPrefab()
     {
-        var go = AssetDatabase.LoadAssetAtPath<GameObject>(JobPrefabPath);
+        GameObject go = AssetDatabase.LoadAssetAtPath<GameObject>(JobPrefabPath);
         return go != null ? go.GetComponent<WorkJobOption>() : null;
     }
 
     static List<CollectionScreen> FindScreens()
     {
-        var screens = new List<CollectionScreen>();
-        for (var i = 0; i < SceneManager.sceneCount; i++)
+        List<CollectionScreen> screens = new List<CollectionScreen>();
+        for (int i = 0; i < SceneManager.sceneCount; i++)
         {
-            var scene = SceneManager.GetSceneAt(i);
+            Scene scene = SceneManager.GetSceneAt(i);
             if (!scene.isLoaded)
                 continue;
-            foreach (var root in scene.GetRootGameObjects())
+            foreach (GameObject root in scene.GetRootGameObjects())
                 screens.AddRange(root.GetComponentsInChildren<CollectionScreen>(true));
         }
 
@@ -326,19 +326,19 @@ public static class CollectionScreenSync
 
     static GameObject FindChild(Transform parent, string name)
     {
-        var found = parent.Find(name);
+        Transform found = parent.Find(name);
         return found != null ? found.gameObject : null;
     }
 
     static T FindNamed<T>(Transform root, string path) where T : Component
     {
-        var found = root.Find(path);
+        Transform found = root.Find(path);
         return found != null ? found.GetComponent<T>() : null;
     }
 
     static void WithActive(GameObject go, System.Action work)
     {
-        var restored = go != null && !go.activeSelf;
+        bool restored = go != null && !go.activeSelf;
         if (restored)
             go.SetActive(true);
         try

@@ -81,8 +81,8 @@ public class WorkScreen : MonoBehaviour, IPhobiaRowHost
     {
         if (game == null || game.State.PhobiaCount(id) <= 0)
             return;
-        var def = game.Catalog != null ? game.Catalog.PhobiaById(id) : null;
-        var hud = GetComponentInParent<ClickerHud>();
+        PhobiaDefinition def = game.Catalog != null ? game.Catalog.PhobiaById(id) : null;
+        ClickerHud hud = GetComponentInParent<ClickerHud>();
         if (hud != null)
             hud.ShowInspect(def);
     }
@@ -92,7 +92,7 @@ public class WorkScreen : MonoBehaviour, IPhobiaRowHost
         if (game == null)
             return;
 
-        var jobMission = game.State.MissionForJob(jobId);
+        MissionRecord jobMission = game.State.MissionForJob(jobId);
         if (jobMission != null && jobMission.IsComplete)
         {
             game.TryClaimMission(jobMission.phobiaId);
@@ -107,8 +107,8 @@ public class WorkScreen : MonoBehaviour, IPhobiaRowHost
         if (game == null)
             return;
 
-        var catalog = game.Catalog;
-        foreach (var row in _rows)
+        ClickerCatalog catalog = game.Catalog;
+        foreach (CollectionRow row in _rows)
         {
             if (row != null)
                 row.Refresh(game, _selectedId, hideSecrets: true);
@@ -116,7 +116,7 @@ public class WorkScreen : MonoBehaviour, IPhobiaRowHost
 
         if (emptyText != null)
         {
-            var total = catalog != null && catalog.phobias != null ? catalog.phobias.Length : 0;
+            int total = catalog != null && catalog.phobias != null ? catalog.phobias.Length : 0;
             emptyText.gameObject.SetActive(total == 0);
         }
 
@@ -128,20 +128,23 @@ public class WorkScreen : MonoBehaviour, IPhobiaRowHost
         if (game == null)
             return;
 
-        var def = game.Catalog != null ? game.Catalog.PhobiaById(_selectedId) : null;
-        var owned = def != null && game.State.PhobiaCount(_selectedId) > 0;
+        PhobiaDefinition def = game.Catalog != null ? game.Catalog.PhobiaById(_selectedId) : null;
+        bool owned = def != null && game.State.PhobiaCount(_selectedId) > 0;
         if (!owned)
             _selectedId = null;
 
-        var selectedMission = game.State.MissionFor(_selectedId);
-        var catalog = game.Catalog;
+        MissionRecord selectedMission = game.State.MissionFor(_selectedId);
+        ClickerCatalog catalog = game.Catalog;
 
         if (statusText != null)
         {
             if (def == null || !owned)
                 statusText.text = "Select an unlocked phobia, then pick a job.";
             else if (selectedMission != null && selectedMission.IsComplete)
-                statusText.text = $"{def.Label} is back.\nClaim +{Mathf.FloorToInt((float)MissionRules.Reward((Rarity)selectedMission.rarity, selectedMission.collectedAtStart, selectedMission.missionId))} Courage";
+            {
+                double payout = game.ScaleCourage(MissionRules.Reward((Rarity)selectedMission.rarity, selectedMission.collectedAtStart, selectedMission.missionId));
+                statusText.text = $"{def.Label} is back.\nClaim +{Mathf.FloorToInt((float)payout)} Courage";
+            }
             else if (selectedMission != null)
                 statusText.text = $"{def.Label} is on {MissionRules.JobById(selectedMission.missionId).displayName}.\n{MissionRules.FormatRemaining(selectedMission.Remaining)} left";
             else
@@ -151,17 +154,17 @@ public class WorkScreen : MonoBehaviour, IPhobiaRowHost
         if (jobs == null)
             return;
 
-        foreach (var option in jobs)
+        foreach (WorkJobOption option in jobs)
         {
             if (option == null)
                 continue;
 
-            var job = MissionRules.JobById(option.jobId);
-            var jobMission = game.State.MissionForJob(job.id);
-            var worker = jobMission != null && catalog != null ? catalog.PhobiaById(jobMission.phobiaId) : null;
-            var complete = jobMission != null && jobMission.IsComplete;
-            var canSend = owned && selectedMission == null && jobMission == null;
-            var reward = owned
+            JobDefinition job = MissionRules.JobById(option.jobId);
+            MissionRecord jobMission = game.State.MissionForJob(job.id);
+            PhobiaDefinition worker = jobMission != null && catalog != null ? catalog.PhobiaById(jobMission.phobiaId) : null;
+            bool complete = jobMission != null && jobMission.IsComplete;
+            bool canSend = owned && selectedMission == null && jobMission == null;
+            double reward = owned
                 ? game.PreviewGatherReward(_selectedId, job.id)
                 : MissionRules.Reward(Rarity.Common, 1, job.id);
 

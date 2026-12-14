@@ -33,7 +33,7 @@ public class SecretPickup : MonoBehaviour
         if (game == null || string.IsNullOrEmpty(phobiaId))
             return;
 
-        var owned = game.State.PhobiaCount(phobiaId) > 0;
+        bool owned = game.State.PhobiaCount(phobiaId) > 0;
         gameObject.SetActive(!owned);
     }
 
@@ -42,8 +42,8 @@ public class SecretPickup : MonoBehaviour
         if (game == null)
             return;
 
-        var pickups = FindObjectsByType<SecretPickup>(FindObjectsInactive.Include);
-        for (var i = 0; i < pickups.Length; i++)
+        SecretPickup[] pickups = FindObjectsByType<SecretPickup>(FindObjectsInactive.Include);
+        for (int i = 0; i < pickups.Length; i++)
         {
             if (pickups[i] != null)
                 pickups[i].Refresh();

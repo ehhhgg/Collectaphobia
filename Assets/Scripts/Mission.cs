@@ -21,7 +21,7 @@ public class MissionRecord
     {
         get
         {
-            var left = EndsAt - DateTime.UtcNow;
+            TimeSpan left = EndsAt - DateTime.UtcNow;
             return left < TimeSpan.Zero ? TimeSpan.Zero : left;
         }
     }
@@ -75,7 +75,7 @@ public static class MissionRules
         if (string.IsNullOrEmpty(id) || id == GatherId)
             return Jobs[0];
 
-        for (var i = 0; i < Jobs.Length; i++)
+        for (int i = 0; i < Jobs.Length; i++)
         {
             if (Jobs[i].id == id)
                 return Jobs[i];
@@ -86,7 +86,7 @@ public static class MissionRules
 
     public static double Reward(Rarity rarity, int collected, string missionId = null)
     {
-        var rarityMult = rarity switch
+        float rarityMult = rarity switch
         {
             Rarity.Common => 1f,
             Rarity.Uncommon => 1.6f,
@@ -96,8 +96,8 @@ public static class MissionRules
             _ => 1f
         };
 
-        var countMult = Mathf.Sqrt(Mathf.Max(1, collected));
-        var timeMult = JobById(missionId).rewardMultiplier;
+        float countMult = Mathf.Sqrt(Mathf.Max(1, collected));
+        float timeMult = JobById(missionId).rewardMultiplier;
         return Math.Floor(48d * timeMult * rarityMult * countMult);
     }
 

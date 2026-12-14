@@ -42,7 +42,7 @@ public class ClickerCatalog : ScriptableObject
         if (string.IsNullOrEmpty(id) || phobias == null)
             return null;
 
-        for (var i = 0; i < phobias.Length; i++)
+        for (int i = 0; i < phobias.Length; i++)
         {
             if (phobias[i] != null && phobias[i].id == id)
                 return phobias[i];
@@ -53,7 +53,7 @@ public class ClickerCatalog : ScriptableObject
 
     public PhobiaDefinition RandomPhobiaOf(Rarity rarity)
     {
-        var match = Pick(rarity, true);
+        PhobiaDefinition match = Pick(rarity, true);
         if (match != null)
             return match;
         return Pick(rarity, false);
@@ -69,9 +69,9 @@ public class ClickerCatalog : ScriptableObject
         if (phobias == null)
             return false;
 
-        for (var i = 0; i < phobias.Length; i++)
+        for (int i = 0; i < phobias.Length; i++)
         {
-            var def = phobias[i];
+            PhobiaDefinition def = phobias[i];
             if (def != null && def.prefab != null && def.rarity == rarity && !def.IsSecret)
                 return true;
         }
@@ -85,11 +85,11 @@ public class ClickerCatalog : ScriptableObject
             return null;
 
         PhobiaDefinition fallback = null;
-        var matched = 0;
+        int matched = 0;
         PhobiaDefinition chosen = null;
-        for (var i = 0; i < phobias.Length; i++)
+        for (int i = 0; i < phobias.Length; i++)
         {
-            var def = phobias[i];
+            PhobiaDefinition def = phobias[i];
             if (def == null || def.prefab == null || def.IsSecret)
                 continue;
             if (requireMatch && def.rarity != rarity)
@@ -106,7 +106,7 @@ public class ClickerCatalog : ScriptableObject
 
     public AutoClickerDefinition AutoById(string id)
     {
-        for (var i = 0; i < autoClickers.Length; i++)
+        for (int i = 0; i < autoClickers.Length; i++)
         {
             if (autoClickers[i].id == id)
                 return autoClickers[i];

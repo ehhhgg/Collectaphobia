@@ -46,14 +46,14 @@ public class CollectionRow : MonoBehaviour
         if (game == null)
             return;
 
-        var catalog = game.Catalog;
-        var def = catalog != null ? catalog.PhobiaById(phobiaId) : null;
-        var count = def != null ? game.State.PhobiaCount(def.id) : 0;
-        // still show it when the count hits 0
-        var found = def != null && game.State.IsPhobiaDiscovered(def.id);
-        var owned = count > 0;
-        // collection can pick it, work needs a copy
-        var selectable = selectAtZero ? found : owned;
+        ClickerCatalog catalog = game.Catalog;
+        PhobiaDefinition def = catalog != null ? catalog.PhobiaById(phobiaId) : null;
+        int count = def != null ? game.State.PhobiaCount(def.id) : 0;
+        // keep the row at count 0
+        bool found = def != null && game.State.IsPhobiaDiscovered(def.id);
+        bool owned = count > 0;
+        // work still needs a copy
+        bool selectable = selectAtZero ? found : owned;
         if (def != null && def.IsSecret && (hideSecrets || !found))
         {
             gameObject.SetActive(false);
@@ -62,10 +62,10 @@ public class CollectionRow : MonoBehaviour
 
         if (!gameObject.activeSelf)
             gameObject.SetActive(true);
-        var selected = selectable && phobiaId == selectedId;
-        var color = def != null ? RarityStyle.Color(def.rarity) : Color.white;
-        var mission = game.State.MissionFor(phobiaId);
-        var accent = new Color(0.95f, 0.42f, 0.55f);
+        bool selected = selectable && phobiaId == selectedId;
+        Color color = def != null ? RarityStyle.Color(def.rarity) : Color.white;
+        MissionRecord mission = game.State.MissionFor(phobiaId);
+        Color accent = new Color(0.95f, 0.42f, 0.55f);
 
         if (background != null)
         {
@@ -92,7 +92,7 @@ public class CollectionRow : MonoBehaviour
             }
             else if (mission != null)
             {
-                var job = MissionRules.JobById(mission.missionId);
+                JobDefinition job = MissionRules.JobById(mission.missionId);
                 rarityText.text = $"{job.displayName.ToUpper()}  {MissionRules.FormatRemaining(mission.Remaining)}";
                 rarityText.color = color;
             }
@@ -111,7 +111,7 @@ public class CollectionRow : MonoBehaviour
 
         if (art != null)
         {
-            var portrait = found && def != null ? def.art : null;
+            Texture portrait = found && def != null ? def.art : null;
             art.texture = portrait;
             art.color = portrait != null ? Color.white : new Color(0.2f, 0.18f, 0.24f, 1f);
         }
@@ -126,8 +126,8 @@ public class CollectionRow : MonoBehaviour
 
     IPhobiaRowHost FindHost()
     {
-        var behaviours = GetComponentsInParent<MonoBehaviour>(true);
-        for (var i = 0; i < behaviours.Length; i++)
+        MonoBehaviour[] behaviours = GetComponentsInParent<MonoBehaviour>(true);
+        for (int i = 0; i < behaviours.Length; i++)
         {
             if (behaviours[i] is IPhobiaRowHost host)
                 return host;

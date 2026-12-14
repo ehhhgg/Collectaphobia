@@ -76,7 +76,7 @@ public class BackgroundMusic : MonoBehaviour
 
     void ApplyVolume()
     {
-        var src = GetComponent<AudioSource>();
+        AudioSource src = GetComponent<AudioSource>();
         if (src != null)
             src.volume = GameAudio.MusicOutput;
     }

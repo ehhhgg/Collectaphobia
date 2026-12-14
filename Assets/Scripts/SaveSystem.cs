@@ -104,16 +104,16 @@ public class SaveSystem : MonoBehaviour
         if (game == null || !PlayerPrefs.HasKey(StateKey))
             return;
 
-        var json = PlayerPrefs.GetString(StateKey);
+        string json = PlayerPrefs.GetString(StateKey);
         if (string.IsNullOrEmpty(json))
             return;
 
-        var data = JsonUtility.FromJson<SaveData>(json);
+        SaveData data = JsonUtility.FromJson<SaveData>(json);
         if (data == null)
             return;
 
-        // old saves don't have this, skip the tutorial
-        var hadTutorialFlag = json.Contains("\"tutorialComplete\"");
+        // old saves skip the tutorial
+        bool hadTutorialFlag = json.Contains("\"tutorialComplete\"");
         game.State.Load(
             data.courage,
             data.totalClicks,
@@ -138,14 +138,14 @@ public class SaveSystem : MonoBehaviour
                 PlayerPrefs.GetString(SaveTimeKey),
                 null,
                 DateTimeStyles.RoundtripKind,
-                out var lastSave))
+                out DateTime lastSave))
             return;
 
         if (lastSave.Kind == DateTimeKind.Unspecified)
             lastSave = DateTime.SpecifyKind(lastSave, DateTimeKind.Utc);
 
-        var elapsed = DateTime.UtcNow - lastSave.ToUniversalTime();
-        var seconds = Math.Clamp(elapsed.TotalSeconds, 0d, MaxOfflineSeconds);
+        TimeSpan elapsed = DateTime.UtcNow - lastSave.ToUniversalTime();
+        double seconds = Math.Clamp(elapsed.TotalSeconds, 0d, MaxOfflineSeconds);
         if (seconds < 1d)
             return;
 
@@ -158,8 +158,8 @@ public class SaveSystem : MonoBehaviour
         if (!_sessionOpen || game == null)
             return;
 
-        var state = game.State;
-        var data = new SaveData
+        GameState state = game.State;
+        SaveData data = new SaveData
         {
             courage = state.Courage,
             totalClicks = state.TotalClicks,

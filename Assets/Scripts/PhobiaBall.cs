@@ -11,7 +11,7 @@ public class PhobiaBall : MonoBehaviour
 
     void Awake()
     {
-        // Spawned balls use the capsule materials. GachaponBallColor picks the color.
+        // color's handled by GachaponBallColor
         _baseScale = transform.localScale;
     }
 
@@ -21,7 +21,7 @@ public class PhobiaBall : MonoBehaviour
             return;
 
         transform.Rotate(0f, 42f * Time.deltaTime, 0f, Space.World);
-        var breathe = 1f + Mathf.Sin(Time.time * 3.6f) * 0.06f;
+        float breathe = 1f + Mathf.Sin(Time.time * 3.6f) * 0.06f;
         transform.localScale = _baseScale * breathe;
     }
 
@@ -41,9 +41,9 @@ public class PhobiaBall : MonoBehaviour
     public bool TryHit(Ray ray, out float distance)
     {
         distance = 0f;
-        var collider = GetComponent<Collider>();
+        Collider collider = GetComponent<Collider>();
         if (collider == null || !_landed)
             return false;
-        return collider.Raycast(ray, out var hit, 80f) && (distance = hit.distance) >= 0f;
+        return collider.Raycast(ray, out RaycastHit hit, 80f) && (distance = hit.distance) >= 0f;
     }
 }

@@ -25,14 +25,18 @@ public class ClickerWorld : MonoBehaviour
     readonly List<PhobiaBall> _sealedBalls = new();
     readonly Queue<PhobiaDefinition> _bank = new();
     readonly List<GameObject> _bankVisuals = new();
+    Transform[] _shelfKeep;
     int _nextSlot;
+
+    public bool AutoOpen { get; set; }
+    public event System.Action<PhobiaDefinition> CapsuleOpened;
 
     public int PendingCount
     {
         get
         {
-            var count = _bank.Count;
-            for (var i = 0; i < _sealedBalls.Count; i++)
+            int count = _bank.Count;
+            for (int i = 0; i < _sealedBalls.Count; i++)
             {
                 if (_sealedBalls[i] != null)
                     count++;
@@ -46,8 +50,8 @@ public class ClickerWorld : MonoBehaviour
     {
         get
         {
-            var count = 0;
-            for (var i = 0; i < _sealedBalls.Count; i++)
+            int count = 0;
+            for (int i = 0; i < _sealedBalls.Count; i++)
             {
                 if (_sealedBalls[i] != null)
                     count++;
@@ -55,6 +59,17 @@ public class ClickerWorld : MonoBehaviour
 
             return count;
         }
+    }
+
+    void Awake()
+    {
+        // plank's already in the scene
+        if (shelf == null)
+            return;
+
+        _shelfKeep = new Transform[shelf.childCount];
+        for (int i = 0; i < shelf.childCount; i++)
+            _shelfKeep[i] = shelf.GetChild(i);
     }
 
     void Update()
@@ -65,16 +80,24 @@ public class ClickerWorld : MonoBehaviour
     public void ClearDrops()
     {
         StopAllCoroutines();
-        for (var i = 0; i < _shelfItems.Count; i++)
+
+        // also kill ones that are opening
+        PhobiaBall[] balls = GetComponentsInChildren<PhobiaBall>(true);
+        for (int i = 0; i < balls.Length; i++)
         {
-            if (_shelfItems[i] != null)
-                Destroy(_shelfItems[i]);
+            if (balls[i] != null)
+                Destroy(balls[i].gameObject);
         }
 
-        for (var i = 0; i < _bankVisuals.Count; i++)
+        if (shelf != null)
         {
-            if (_bankVisuals[i] != null)
-                Destroy(_bankVisuals[i]);
+            for (int i = shelf.childCount - 1; i >= 0; i--)
+            {
+                Transform child = shelf.GetChild(i);
+                if (IsShelfFixture(child))
+                    continue;
+                Destroy(child.gameObject);
+            }
         }
 
         _shelfItems.Clear();
@@ -82,6 +105,20 @@ public class ClickerWorld : MonoBehaviour
         _bank.Clear();
         _bankVisuals.Clear();
         _nextSlot = 0;
+    }
+
+    bool IsShelfFixture(Transform child)
+    {
+        if (_shelfKeep == null)
+            return false;
+
+        for (int i = 0; i < _shelfKeep.Length; i++)
+        {
+            if (_shelfKeep[i] == child)
+                return true;
+        }
+
+        return false;
     }
 
     public void StorePhobia(PhobiaDefinition def)
@@ -113,14 +150,14 @@ public class ClickerWorld : MonoBehaviour
         if (playCamera == null || Pointer.current == null)
             return false;
 
-        var ray = playCamera.ScreenPointToRay(Pointer.current.position.ReadValue());
+        Ray ray = playCamera.ScreenPointToRay(Pointer.current.position.ReadValue());
         PhobiaBall hit = null;
-        var best = float.MaxValue;
-        foreach (var ball in _sealedBalls)
+        float best = float.MaxValue;
+        foreach (PhobiaBall ball in _sealedBalls)
         {
             if (ball == null || !ball.CanOpen)
                 continue;
-            if (!ball.TryHit(ray, out var distance) || distance >= best)
+            if (!ball.TryHit(ray, out float distance) || distance >= best)
                 continue;
             hit = ball;
             best = distance;
@@ -129,34 +166,48 @@ public class ClickerWorld : MonoBehaviour
         if (hit == null)
             return false;
 
-        def = catalog != null ? catalog.PhobiaById(hit.ContainedId) : null;
-        if (def == null && catalog != null)
-            def = catalog.RandomPhobiaOf(hit.ContainedRarity);
+        def = DefinitionFor(hit);
         StartCoroutine(OpenBall(hit, def));
         return true;
     }
 
+    void OpenSealed(PhobiaBall ball)
+    {
+        PhobiaDefinition def = DefinitionFor(ball);
+        StartCoroutine(OpenBall(ball, def));
+        if (def != null)
+            CapsuleOpened?.Invoke(def);
+    }
+
+    PhobiaDefinition DefinitionFor(PhobiaBall ball)
+    {
+        PhobiaDefinition def = catalog != null ? catalog.PhobiaById(ball.ContainedId) : null;
+        if (def == null && catalog != null)
+            def = catalog.RandomPhobiaOf(ball.ContainedRarity);
+        return def;
+    }
+
     IEnumerator BallFlight(PhobiaDefinition def)
     {
-        var start = dropOrigin != null ? dropOrigin.position : transform.position;
-        var slot = NextShelfSlot();
-        var ball = Instantiate(ballPrefab, start, Quaternion.identity, transform);
+        Vector3 start = dropOrigin != null ? dropOrigin.position : transform.position;
+        Vector3 slot = NextShelfSlot();
+        PhobiaBall ball = Instantiate(ballPrefab, start, Quaternion.identity, transform);
         ball.name = "PhobiaBall";
         ball.Setup(def);
         _shelfItems.Add(ball.gameObject);
         _sealedBalls.Add(ball);
 
-        var from = ball.transform.position;
-        var startScale = Vector3.one * 0.7f;
-        var landScale = Vector3.one * ShelfBallScale;
+        Vector3 from = ball.transform.position;
+        Vector3 startScale = Vector3.one * 0.7f;
+        Vector3 landScale = Vector3.one * ShelfBallScale;
         ball.transform.localScale = startScale;
 
-        var t = 0f;
+        float t = 0f;
         while (t < 1f && ball != null)
         {
             t += Time.deltaTime / 0.45f;
-            var u = Mathf.SmoothStep(0f, 1f, t);
-            var mid = Vector3.Lerp(from, slot, u);
+            float u = Mathf.SmoothStep(0f, 1f, t);
+            Vector3 mid = Vector3.Lerp(from, slot, u);
             mid.y += Mathf.Sin(u * Mathf.PI) * 0.8f;
             ball.transform.position = mid;
             ball.transform.localScale = Vector3.Lerp(startScale, landScale, u);
@@ -171,29 +222,31 @@ public class ClickerWorld : MonoBehaviour
         ball.transform.position = slot;
         ball.transform.localScale = landScale;
         ball.MarkLanded();
+        if (AutoOpen)
+            OpenSealed(ball);
     }
 
     IEnumerator BankFlight(PhobiaDefinition def)
     {
-        var start = dropOrigin != null ? dropOrigin.position : transform.position;
-        var ball = Instantiate(ballPrefab, start, Quaternion.identity, transform);
+        Vector3 start = dropOrigin != null ? dropOrigin.position : transform.position;
+        PhobiaBall ball = Instantiate(ballPrefab, start, Quaternion.identity, transform);
         ball.name = "BankedBall";
         ball.Setup(def);
-        foreach (var col in ball.GetComponentsInChildren<Collider>())
+        foreach (Collider col in ball.GetComponentsInChildren<Collider>())
             col.enabled = false;
 
         _bankVisuals.Add(ball.gameObject);
 
-        var from = ball.transform.position;
-        var startScale = Vector3.one * 0.55f;
+        Vector3 from = ball.transform.position;
+        Vector3 startScale = Vector3.one * 0.55f;
         ball.transform.localScale = startScale;
 
-        var t = 0f;
+        float t = 0f;
         while (t < 1f && ball != null)
         {
             t += Time.deltaTime / 0.5f;
-            var u = Mathf.SmoothStep(0f, 1f, t);
-            var mid = Vector3.Lerp(from, BankTargetPoint(), u);
+            float u = Mathf.SmoothStep(0f, 1f, t);
+            Vector3 mid = Vector3.Lerp(from, BankTargetPoint(), u);
             mid.y += Mathf.Sin(u * Mathf.PI) * 0.22f;
             ball.transform.position = mid;
             ball.transform.localScale = Vector3.Lerp(startScale, Vector3.one * 0.08f, u * u);
@@ -214,26 +267,26 @@ public class ClickerWorld : MonoBehaviour
 
     Vector3 BankTargetPoint()
     {
-        var depth = dropOrigin != null ? dropOrigin.position : transform.position;
+        Vector3 depth = dropOrigin != null ? dropOrigin.position : transform.position;
         if (playCamera == null)
             return depth + Vector3.up * 1.4f;
 
         Vector3 screen;
         if (bankTarget != null)
         {
-            var corners = new Vector3[4];
+            Vector3[] corners = new Vector3[4];
             bankTarget.GetWorldCorners(corners);
             screen = playCamera.WorldToScreenPoint((corners[0] + corners[2]) * 0.5f);
         }
         else
         {
-            var view = playCamera.pixelRect;
+            Rect view = playCamera.pixelRect;
             screen = new Vector3(view.x + view.width * 0.72f, view.y + view.height * 0.84f, 0f);
         }
 
-        var ray = playCamera.ScreenPointToRay(screen);
-        var plane = new Plane(-playCamera.transform.forward, depth);
-        if (plane.Raycast(ray, out var enter))
+        Ray ray = playCamera.ScreenPointToRay(screen);
+        Plane plane = new Plane(-playCamera.transform.forward, depth);
+        if (plane.Raycast(ray, out float enter))
             return ray.GetPoint(enter);
 
         return depth + Vector3.up * 1.4f;
@@ -241,14 +294,14 @@ public class ClickerWorld : MonoBehaviour
 
     IEnumerator OpenBall(PhobiaBall ball, PhobiaDefinition def)
     {
-        var slot = ball.transform.position;
+        Vector3 slot = ball.transform.position;
         _sealedBalls.Remove(ball);
         _shelfItems.Remove(ball.gameObject);
         TryFlushBank();
 
         GameObject relic = null;
-        var fullScale = Vector3.one;
-        var sit = slot;
+        Vector3 fullScale = Vector3.one;
+        Vector3 sit = slot;
         if (def != null && def.prefab != null)
         {
             relic = Instantiate(def.prefab, slot, def.prefab.transform.rotation, shelf);
@@ -260,17 +313,17 @@ public class ClickerWorld : MonoBehaviour
             _shelfItems.Add(relic);
         }
 
-        var t = 0f;
-        var startScale = ball.transform.localScale;
+        float t = 0f;
+        Vector3 startScale = ball.transform.localScale;
         while (t < 0.28f)
         {
             t += Time.deltaTime;
-            var u = Mathf.Clamp01(t / 0.28f);
+            float u = Mathf.Clamp01(t / 0.28f);
             if (ball != null)
                 ball.transform.localScale = Vector3.Lerp(startScale, Vector3.zero, Mathf.Clamp01(u * 2.2f));
             if (relic != null)
             {
-                var pop = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.2f) / 0.8f));
+                float pop = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.2f) / 0.8f));
                 relic.transform.localScale = fullScale * pop;
                 relic.transform.position = sit + Vector3.up * (Mathf.Sin(pop * Mathf.PI) * 0.35f);
             }
@@ -292,7 +345,7 @@ public class ClickerWorld : MonoBehaviour
 
     Vector3 NextShelfSlot()
     {
-        var col = _nextSlot % ShelfColumns;
+        int col = _nextSlot % ShelfColumns;
         _nextSlot++;
         return shelf.TransformPoint(new Vector3((col - 2) * 0.52f, 0.22f, 0f));
     }
@@ -300,15 +353,15 @@ public class ClickerWorld : MonoBehaviour
     Vector3 SitOnShelf(GameObject go, Vector3 xz)
     {
         go.transform.position = xz;
-        var renderers = go.GetComponentsInChildren<Renderer>();
+        Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
         if (renderers.Length == 0)
             return xz;
 
-        var bounds = renderers[0].bounds;
-        for (var i = 1; i < renderers.Length; i++)
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
             bounds.Encapsulate(renderers[i].bounds);
 
-        var surface = ShelfSurfaceY();
+        float surface = ShelfSurfaceY();
         go.transform.position += Vector3.up * (surface - bounds.min.y);
         return go.transform.position;
     }
@@ -318,7 +371,7 @@ public class ClickerWorld : MonoBehaviour
         if (shelf == null)
             return 0f;
 
-        var plank = shelf.GetComponentInChildren<Renderer>();
+        Renderer plank = shelf.GetComponentInChildren<Renderer>();
         if (plank != null)
             return plank.bounds.max.y;
 
@@ -327,14 +380,14 @@ public class ClickerWorld : MonoBehaviour
 
     void TrimOpenedPhobias()
     {
-        var opened = 0;
-        for (var i = 0; i < _shelfItems.Count; i++)
+        int opened = 0;
+        for (int i = 0; i < _shelfItems.Count; i++)
         {
             if (IsOpenedPhobia(_shelfItems[i]))
                 opened++;
         }
 
-        var iOldest = 0;
+        int iOldest = 0;
         while (opened > MaxOpenedOnShelf)
         {
             while (iOldest < _shelfItems.Count && !IsOpenedPhobia(_shelfItems[iOldest]))
@@ -342,7 +395,7 @@ public class ClickerWorld : MonoBehaviour
             if (iOldest >= _shelfItems.Count)
                 break;
 
-            var oldest = _shelfItems[iOldest];
+            GameObject oldest = _shelfItems[iOldest];
             _shelfItems.RemoveAt(iOldest);
             opened--;
             if (oldest != null)
@@ -357,8 +410,8 @@ public class ClickerWorld : MonoBehaviour
 
     IEnumerator DespawnShelfItem(GameObject go)
     {
-        var start = go.transform.localScale;
-        var t = 0f;
+        Vector3 start = go.transform.localScale;
+        float t = 0f;
         while (t < 0.2f && go != null)
         {
             t += Time.deltaTime;
@@ -381,16 +434,16 @@ public class ClickerWorld : MonoBehaviour
         if (playCamera == null)
             return;
 
-        var window = (float)Screen.width / Mathf.Max(1, Screen.height);
+        float window = (float)Screen.width / Mathf.Max(1, Screen.height);
         Rect rect;
         if (window > TargetAspect)
         {
-            var width = TargetAspect / window;
+            float width = TargetAspect / window;
             rect = new Rect((1f - width) * 0.5f, 0f, width, 1f);
         }
         else
         {
-            var height = window / TargetAspect;
+            float height = window / TargetAspect;
             rect = new Rect(0f, (1f - height) * 0.5f, 1f, height);
         }
 

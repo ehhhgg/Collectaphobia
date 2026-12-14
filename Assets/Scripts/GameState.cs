@@ -13,14 +13,13 @@ public class GameState
     public readonly Dictionary<string, int> PhobiaCounts = new();
     public readonly List<MissionRecord> Missions = new();
 
-    public int RelicCount(Rarity rarity) => Relics.TryGetValue(rarity, out var n) ? n : 0;
+    public int RelicCount(Rarity rarity) => Relics.TryGetValue(rarity, out int n) ? n : 0;
 
-    public int AutoCount(string id) => AutoClickers.TryGetValue(id, out var n) ? n : 0;
+    public int AutoCount(string id) => AutoClickers.TryGetValue(id, out int n) ? n : 0;
 
     public int PhobiaCount(string id) =>
-        !string.IsNullOrEmpty(id) && PhobiaCounts.TryGetValue(id, out var n) ? n : 0;
+        !string.IsNullOrEmpty(id) && PhobiaCounts.TryGetValue(id, out int n) ? n : 0;
 
-    // 0 still means they found it
     public bool IsPhobiaDiscovered(string id) =>
         !string.IsNullOrEmpty(id) && PhobiaCounts.ContainsKey(id);
 
@@ -42,7 +41,6 @@ public class GameState
         if (amount <= 0 || PhobiaCount(id) < amount)
             return false;
 
-        // leave the id at 0 so it stays found
         PhobiaCounts[id] = PhobiaCount(id) - amount;
 
         Relics[rarity] = Mathf.Max(0, RelicCount(rarity) - amount);
@@ -66,7 +64,6 @@ public class GameState
         Missions.Clear();
     }
 
-    // false until they've actually played
     public bool HasProgress()
     {
         if (TotalClicks > 0 || Courage > 0d)
@@ -81,7 +78,7 @@ public class GameState
         if (string.IsNullOrEmpty(phobiaId))
             return null;
 
-        for (var i = 0; i < Missions.Count; i++)
+        for (int i = 0; i < Missions.Count; i++)
         {
             if (Missions[i] != null && Missions[i].phobiaId == phobiaId)
                 return Missions[i];
@@ -94,8 +91,8 @@ public class GameState
 
     public MissionRecord MissionForJob(string jobId)
     {
-        var job = MissionRules.JobById(jobId);
-        for (var i = 0; i < Missions.Count; i++)
+        JobDefinition job = MissionRules.JobById(jobId);
+        for (int i = 0; i < Missions.Count; i++)
         {
             if (Missions[i] == null)
                 continue;
@@ -108,7 +105,7 @@ public class GameState
 
     public MissionRecord FirstCompletableMission()
     {
-        for (var i = 0; i < Missions.Count; i++)
+        for (int i = 0; i < Missions.Count; i++)
         {
             if (Missions[i] != null && Missions[i].IsComplete)
                 return Missions[i];
@@ -122,8 +119,8 @@ public class GameState
         if (catalog == null)
             return 0f;
 
-        var cps = 0f;
-        foreach (var def in catalog.autoClickers)
+        float cps = 0f;
+        foreach (AutoClickerDefinition def in catalog.autoClickers)
         {
             if (def == null || string.IsNullOrEmpty(def.id))
                 continue;
@@ -159,7 +156,7 @@ public class GameState
 
         if (autos != null)
         {
-            foreach (var entry in autos)
+            foreach (AutoEntry entry in autos)
             {
                 if (entry == null || string.IsNullOrEmpty(entry.id) || entry.count <= 0)
                     continue;
@@ -169,9 +166,9 @@ public class GameState
 
         if (relics != null)
         {
-            var names = (Rarity[])Enum.GetValues(typeof(Rarity));
-            var count = Mathf.Min(relics.Length, names.Length);
-            for (var i = 0; i < count; i++)
+            Rarity[] names = (Rarity[])Enum.GetValues(typeof(Rarity));
+            int count = Mathf.Min(relics.Length, names.Length);
+            for (int i = 0; i < count; i++)
             {
                 if (relics[i] > 0)
                     Relics[names[i]] = relics[i];
@@ -180,9 +177,8 @@ public class GameState
 
         if (phobias != null)
         {
-            foreach (var entry in phobias)
+            foreach (AutoEntry entry in phobias)
             {
-                // 0 means found, just none left
                 if (entry == null || string.IsNullOrEmpty(entry.id) || entry.count < 0)
                     continue;
                 PhobiaCounts[entry.id] = entry.count;
@@ -192,7 +188,7 @@ public class GameState
         if (missions == null)
             return;
 
-        foreach (var mission in missions)
+        foreach (MissionRecord mission in missions)
         {
             if (mission == null || string.IsNullOrEmpty(mission.phobiaId))
                 continue;
@@ -202,19 +198,18 @@ public class GameState
 
     public AutoEntry[] SaveAutos()
     {
-        var entries = new AutoEntry[AutoClickers.Count];
-        var i = 0;
-        foreach (var pair in AutoClickers)
+        AutoEntry[] entries = new AutoEntry[AutoClickers.Count];
+        int i = 0;
+        foreach (KeyValuePair<string, int> pair in AutoClickers)
             entries[i++] = new AutoEntry { id = pair.Key, count = pair.Value };
         return entries;
     }
 
     public AutoEntry[] SavePhobias()
     {
-        // keep the 0s so a reload still knows
-        var entries = new AutoEntry[PhobiaCounts.Count];
-        var i = 0;
-        foreach (var pair in PhobiaCounts)
+        AutoEntry[] entries = new AutoEntry[PhobiaCounts.Count];
+        int i = 0;
+        foreach (KeyValuePair<string, int> pair in PhobiaCounts)
             entries[i++] = new AutoEntry { id = pair.Key, count = pair.Value };
         return entries;
     }
@@ -226,9 +221,9 @@ public class GameState
 
     public int[] SaveRelics()
     {
-        var names = (Rarity[])Enum.GetValues(typeof(Rarity));
-        var values = new int[names.Length];
-        for (var i = 0; i < names.Length; i++)
+        Rarity[] names = (Rarity[])Enum.GetValues(typeof(Rarity));
+        int[] values = new int[names.Length];
+        for (int i = 0; i < names.Length; i++)
             values[i] = RelicCount(names[i]);
         return values;
     }

@@ -83,7 +83,7 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
 
     public void Select(string id)
     {
-        // 0 can still be picked
+        // can select at 0
         if (game == null || !game.State.IsPhobiaDiscovered(id))
             return;
         _selectedId = id;
@@ -95,8 +95,8 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
         // inspect banner
         if (game == null || !game.State.IsPhobiaDiscovered(id))
             return;
-        var def = game.Catalog != null ? game.Catalog.PhobiaById(id) : null;
-        var hud = GetComponent<ClickerHud>();
+        PhobiaDefinition def = game.Catalog != null ? game.Catalog.PhobiaById(id) : null;
+        ClickerHud hud = GetComponent<ClickerHud>();
         if (hud != null)
             hud.ShowInspect(def);
     }
@@ -109,13 +109,13 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
         if (!string.IsNullOrEmpty(_selectedId) && !game.State.IsPhobiaDiscovered(_selectedId))
             _selectedId = null;
 
-        var catalog = game.Catalog;
-        var total = 0;
-        var unlocked = 0;
-        var secrets = 0;
+        ClickerCatalog catalog = game.Catalog;
+        int total = 0;
+        int unlocked = 0;
+        int secrets = 0;
         if (catalog != null && catalog.phobias != null)
         {
-            foreach (var def in catalog.phobias)
+            foreach (PhobiaDefinition def in catalog.phobias)
             {
                 if (def == null || string.IsNullOrEmpty(def.id))
                     continue;
@@ -127,7 +127,7 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
                 }
 
                 total++;
-                // still unlocked at 0
+                // counts even if copies are 0
                 if (game.State.IsPhobiaDiscovered(def.id))
                     unlocked++;
             }
@@ -149,7 +149,7 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
 
     void RefreshRows()
     {
-        foreach (var row in _rows)
+        foreach (CollectionRow row in _rows)
         {
             if (row != null)
                 row.Refresh(game, _selectedId, selectAtZero: true);
@@ -178,15 +178,15 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
 
     public void ShowMergeConfirm()
     {
-        if (game == null || !game.CanMerge(_selectedId, out var reason))
+        if (game == null || !game.CanMerge(_selectedId, out string reason))
         {
             if (game != null)
                 game.TryMerge(_selectedId);
             return;
         }
 
-        var def = game.Catalog.PhobiaById(_selectedId);
-        MergeRules.TryNextRarity(def.rarity, out var next);
+        PhobiaDefinition def = game.Catalog.PhobiaById(_selectedId);
+        MergeRules.TryNextRarity(def.rarity, out Rarity next);
         if (mergeConfirmMessage != null)
             mergeConfirmMessage.text = $"Merge {MergeRules.Cost} {def.Label} into a random {RarityStyle.Label(next)}?";
         if (mergeConfirm != null)
@@ -211,7 +211,7 @@ public class CollectionScreen : MonoBehaviour, IPhobiaRowHost
 
     void RefreshMerge()
     {
-        var can = game != null && game.CanMerge(_selectedId, out _);
+        bool can = game != null && game.CanMerge(_selectedId, out _);
         if (mergeButton != null)
             mergeButton.interactable = can;
         if (mergeImage != null)

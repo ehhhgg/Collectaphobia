@@ -28,7 +28,7 @@ public class PhobiaCatalogWindow : EditorWindow
     [MenuItem("Phobia/Phobia Catalog")]
     public static void Open()
     {
-        var window = GetWindow<PhobiaCatalogWindow>("Phobia Catalog");
+        PhobiaCatalogWindow window = GetWindow<PhobiaCatalogWindow>("Phobia Catalog");
         window.minSize = new Vector2(480, 680);
         window.Show();
     }
@@ -75,21 +75,21 @@ public class PhobiaCatalogWindow : EditorWindow
 
     void DrawExisting()
     {
-        var count = _catalog.phobias != null ? _catalog.phobias.Length : 0;
+        int count = _catalog.phobias != null ? _catalog.phobias.Length : 0;
         EditorGUILayout.LabelField($"In catalog  ({count})", EditorStyles.boldLabel);
 
         _listScroll = EditorGUILayout.BeginScrollView(_listScroll, GUILayout.Height(240));
         if (count == 0)
             EditorGUILayout.LabelField("None yet.", EditorStyles.miniLabel);
 
-        for (var i = 0; i < count; i++)
+        for (int i = 0; i < count; i++)
         {
-            var def = _catalog.phobias[i];
+            PhobiaDefinition def = _catalog.phobias[i];
             if (def == null)
                 continue;
 
             EditorGUILayout.BeginHorizontal("box");
-            var swatchRect = GUILayoutUtility.GetRect(16, 16, GUILayout.Width(16), GUILayout.Height(16));
+            Rect swatchRect = GUILayoutUtility.GetRect(16, 16, GUILayout.Width(16), GUILayout.Height(16));
             if (Event.current.type == EventType.Repaint)
                 EditorGUI.DrawRect(swatchRect, RarityStyle.Color(def.rarity));
 
@@ -97,19 +97,19 @@ public class PhobiaCatalogWindow : EditorWindow
             EditorGUILayout.LabelField(string.IsNullOrEmpty(def.displayName) ? "(unnamed)" : def.displayName, EditorStyles.boldLabel);
             EditorGUILayout.LabelField($"{def.rarity}    id: {(string.IsNullOrEmpty(def.id) ? "—" : def.id)}", EditorStyles.miniLabel);
             EditorGUI.BeginChangeCheck();
-            var artist = EditorGUILayout.TextField("Artist", def.artist ?? "");
-            var description = EditorGUILayout.TextArea(
+            string artist = EditorGUILayout.TextField("Artist", def.artist ?? "");
+            string description = EditorGUILayout.TextArea(
                 string.IsNullOrEmpty(def.description) ? "" : def.description,
                 GUILayout.MinHeight(36));
-            var art = (Texture)EditorGUILayout.ObjectField("2D Art", def.art, typeof(Texture), false);
-            var model = (GameObject)EditorGUILayout.ObjectField(
+            Texture art = (Texture)EditorGUILayout.ObjectField("2D Art", def.art, typeof(Texture), false);
+            GameObject model = (GameObject)EditorGUILayout.ObjectField(
                 new GUIContent("3D Model", "Used on the shelf and in inspect. Replaces the generated plane if you assign one."),
                 def.prefab,
                 typeof(GameObject),
                 false);
             if (EditorGUI.EndChangeCheck())
             {
-                var artChanged = art != def.art;
+                bool artChanged = art != def.art;
                 Undo.RecordObject(_catalog, "Edit Phobia Details");
                 def.artist = artist;
                 def.description = description;
@@ -160,7 +160,7 @@ public class PhobiaCatalogWindow : EditorWindow
         EditorGUILayout.EndHorizontal();
 
         _rarity = (Rarity)EditorGUILayout.EnumPopup("Rarity", _rarity);
-        var artObj = EditorGUILayout.ObjectField(
+        Object artObj = EditorGUILayout.ObjectField(
             new GUIContent("2D Art", "Used in the collection list. If no 3D model is set, a double-sided plane is generated from this."),
             _art,
             typeof(Object),
@@ -183,7 +183,7 @@ public class PhobiaCatalogWindow : EditorWindow
 
         if (_art != null)
         {
-            var preview = AssetPreview.GetAssetPreview(_art) ?? _art;
+            Texture preview = AssetPreview.GetAssetPreview(_art) ?? _art;
             GUILayout.Label(preview, GUILayout.Height(72));
         }
 
@@ -193,7 +193,7 @@ public class PhobiaCatalogWindow : EditorWindow
             CreatePhobia();
         GUI.enabled = true;
 
-        if (!CanCreate(out var reason) && !string.IsNullOrWhiteSpace(_displayName))
+        if (!CanCreate(out string reason) && !string.IsNullOrWhiteSpace(_displayName))
             EditorGUILayout.HelpBox(reason, MessageType.Warning);
 
         EditorGUILayout.EndScrollView();
@@ -208,7 +208,7 @@ public class PhobiaCatalogWindow : EditorWindow
             return false;
         }
 
-        var id = string.IsNullOrWhiteSpace(_id) ? Slug(_displayName) : Slug(_id);
+        string id = string.IsNullOrWhiteSpace(_id) ? Slug(_displayName) : Slug(_id);
         if (string.IsNullOrEmpty(id))
         {
             reason = "Id needs at least one letter or number.";
@@ -232,13 +232,13 @@ public class PhobiaCatalogWindow : EditorWindow
 
     void CreatePhobia()
     {
-        if (!CanCreate(out var reason))
+        if (!CanCreate(out string reason))
         {
             SetStatus(reason, MessageType.Error);
             return;
         }
 
-        var id = string.IsNullOrWhiteSpace(_id) ? Slug(_displayName) : Slug(_id);
+        string id = string.IsNullOrWhiteSpace(_id) ? Slug(_displayName) : Slug(_id);
         GameObject prefab = _existingPrefab;
         if (prefab == null)
         {
@@ -250,8 +250,8 @@ public class PhobiaCatalogWindow : EditorWindow
             }
         }
 
-        var so = new SerializedObject(_catalog);
-        var list = so.FindProperty("phobias");
+        SerializedObject so = new SerializedObject(_catalog);
+        SerializedProperty list = so.FindProperty("phobias");
         if (list == null)
             list = so.FindProperty("relics");
         if (list == null)
@@ -262,7 +262,7 @@ public class PhobiaCatalogWindow : EditorWindow
 
         Undo.RecordObject(_catalog, "Add Phobia");
         list.arraySize++;
-        var entry = list.GetArrayElementAtIndex(list.arraySize - 1);
+        SerializedProperty entry = list.GetArrayElementAtIndex(list.arraySize - 1);
         SetString(entry, "id", id);
         SetString(entry, "displayName", _displayName.Trim());
         entry.FindPropertyRelative("rarity").enumValueIndex = (int)_rarity;
@@ -285,16 +285,16 @@ public class PhobiaCatalogWindow : EditorWindow
     GameObject BuildPrefab(string id, string displayName, Rarity rarity, Texture art)
     {
         EnsureFolder(RootFolder);
-        var folder = $"{RootFolder}/{id}";
+        string folder = $"{RootFolder}/{id}";
         EnsureFolder(folder);
 
-        var matPath = $"{folder}/{id}.mat";
-        var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+        string matPath = $"{folder}/{id}.mat";
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
         if (mat == null)
         {
             if (!AssetDatabase.CopyAsset(TemplateMaterial, matPath))
             {
-                var shader = Shader.Find("Universal Render Pipeline/Lit");
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
                 if (shader == null)
                     return null;
                 AssetDatabase.CreateAsset(new Material(shader), matPath);
@@ -309,8 +309,8 @@ public class PhobiaCatalogWindow : EditorWindow
         ApplyArtMaterial(mat, art, rarity);
         EditorUtility.SetDirty(mat);
 
-        var prefabPath = $"{folder}/{id}.prefab";
-        var existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        string prefabPath = $"{folder}/{id}.prefab";
+        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
         GameObject contents;
         if (existing != null)
             contents = PrefabUtility.LoadPrefabContents(prefabPath);
@@ -319,7 +319,7 @@ public class PhobiaCatalogWindow : EditorWindow
 
         contents.name = displayName;
         ApplyCardShape(contents, rarity);
-        if (contents.TryGetComponent<Renderer>(out var renderer))
+        if (contents.TryGetComponent<Renderer>(out Renderer renderer))
             renderer.sharedMaterial = mat;
 
         if (existing != null)
@@ -338,40 +338,40 @@ public class PhobiaCatalogWindow : EditorWindow
 
     static GameObject CreateCardObject()
     {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        if (go.TryGetComponent<Collider>(out var collider))
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        if (go.TryGetComponent<Collider>(out Collider collider))
             Object.DestroyImmediate(collider);
         return go;
     }
 
     static void ApplyCardShape(GameObject go, Rarity rarity)
     {
-        var height = rarity is Rarity.Legendary or Rarity.Secret ? 0.78f : 0.64f;
+        float height = rarity is Rarity.Legendary or Rarity.Secret ? 0.78f : 0.64f;
         go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
         go.transform.localScale = new Vector3(height * 0.75f, height, 1f);
 
-        var mesh = BuiltinQuad();
-        if (mesh != null && go.TryGetComponent<MeshFilter>(out var filter))
+        Mesh mesh = BuiltinQuad();
+        if (mesh != null && go.TryGetComponent<MeshFilter>(out MeshFilter filter))
             filter.sharedMesh = mesh;
-        if (go.TryGetComponent<Collider>(out var collider))
+        if (go.TryGetComponent<Collider>(out Collider collider))
             Object.DestroyImmediate(collider);
     }
 
     static Mesh BuiltinQuad()
     {
-        var temp = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        var mesh = temp.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
+        GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        Mesh mesh = temp.TryGetComponent<MeshFilter>(out MeshFilter filter) ? filter.sharedMesh : null;
         Object.DestroyImmediate(temp);
         return mesh;
     }
 
     static void ApplyArtMaterial(Material mat, Texture art, Rarity rarity)
     {
-        var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+        Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
         if (unlit != null)
             mat.shader = unlit;
 
-        var color = art != null ? Color.white : RarityStyle.Color(rarity);
+        Color color = art != null ? Color.white : RarityStyle.Color(rarity);
         if (mat.HasProperty("_BaseColor"))
             mat.SetColor("_BaseColor", color);
         if (mat.HasProperty("_Color"))
@@ -398,8 +398,8 @@ public class PhobiaCatalogWindow : EditorWindow
 
     void RemoveAt(int index)
     {
-        var so = new SerializedObject(_catalog);
-        var list = so.FindProperty("phobias") ?? so.FindProperty("relics");
+        SerializedObject so = new SerializedObject(_catalog);
+        SerializedProperty list = so.FindProperty("phobias") ?? so.FindProperty("relics");
         if (list == null || index < 0 || index >= list.arraySize)
             return;
 
@@ -416,7 +416,7 @@ public class PhobiaCatalogWindow : EditorWindow
     {
         if (_catalog.phobias == null)
             return -1;
-        for (var i = 0; i < _catalog.phobias.Length; i++)
+        for (int i = 0; i < _catalog.phobias.Length; i++)
         {
             if (_catalog.phobias[i] != null && _catalog.phobias[i].id == id)
                 return i;
@@ -445,7 +445,7 @@ public class PhobiaCatalogWindow : EditorWindow
 
     static void SetString(SerializedProperty entry, string field, string value)
     {
-        var prop = entry.FindPropertyRelative(field);
+        SerializedProperty prop = entry.FindPropertyRelative(field);
         if (prop != null)
             prop.stringValue = value ?? "";
     }
@@ -455,8 +455,8 @@ public class PhobiaCatalogWindow : EditorWindow
         if (AssetDatabase.IsValidFolder(path))
             return;
 
-        var parent = Path.GetDirectoryName(path)?.Replace("\\", "/");
-        var name = Path.GetFileName(path);
+        string parent = Path.GetDirectoryName(path)?.Replace("\\", "/");
+        string name = Path.GetFileName(path);
         if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(name))
             return;
         if (!AssetDatabase.IsValidFolder(parent))
@@ -469,8 +469,8 @@ public class PhobiaCatalogWindow : EditorWindow
         if (string.IsNullOrWhiteSpace(value))
             return "";
 
-        var sb = new StringBuilder();
-        foreach (var c in value.Trim().ToLowerInvariant())
+        StringBuilder sb = new StringBuilder();
+        foreach (char c in value.Trim().ToLowerInvariant())
         {
             if (char.IsLetterOrDigit(c))
                 sb.Append(c);

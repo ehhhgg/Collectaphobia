@@ -28,7 +28,7 @@ public class ClickerTutorial : MonoBehaviour
 
         game.StateChanged += OnStateChanged;
         HookShop();
-        // fresh save, flag is still off
+        // fresh save only
         if (!game.State.TutorialComplete && !game.State.HasProgress())
             Begin();
     }
@@ -61,7 +61,7 @@ public class ClickerTutorial : MonoBehaviour
         if (_step != 5)
             return;
 
-        // keep this up while the reveal is covering it
+        // hold the step while the reveal is open
         if (hud != null && hud.IsRevealOpen)
         {
             _shownAt = Time.unscaledTime;
@@ -84,11 +84,19 @@ public class ClickerTutorial : MonoBehaviour
 
     void OnStateChanged()
     {
-        if (game == null || game.State.TutorialComplete)
+        if (game == null)
             return;
 
-        // save got wiped, start over
-        var wiped = _clicks > 0 && game.State.TotalClicks < _clicks;
+        // done, ascension sets the flag too
+        if (game.State.TutorialComplete)
+        {
+            if (_playing)
+                Finish();
+            return;
+        }
+
+        // clicks dropped. start over
+        bool wiped = _clicks > 0 && game.State.TotalClicks < _clicks;
         if (!_playing || wiped)
         {
             if (!game.State.HasProgress())
@@ -119,7 +127,7 @@ public class ClickerTutorial : MonoBehaviour
             case 2:
                 if (game.State.TotalClicks > _clicks && game.State.ClicksUntilRelic != _untilRelic)
                 {
-                    // no capsule yet, hide this one
+                    // no capsule yet
                     if (CapsuleSpawned())
                         Show(3);
                     else
@@ -166,7 +174,7 @@ public class ClickerTutorial : MonoBehaviour
         if (steps == null)
             return;
 
-        for (var i = 0; i < steps.Length; i++)
+        for (int i = 0; i < steps.Length; i++)
         {
             if (steps[i] != null)
                 steps[i].SetActive(i == step - 1);
@@ -212,7 +220,7 @@ public class ClickerTutorial : MonoBehaviour
         if (steps == null)
             return;
 
-        for (var i = 0; i < steps.Length; i++)
+        for (int i = 0; i < steps.Length; i++)
         {
             if (steps[i] != null)
                 steps[i].SetActive(false);
@@ -224,9 +232,9 @@ public class ClickerTutorial : MonoBehaviour
         if (shopRows == null)
             return;
 
-        for (var i = 0; i < shopRows.Length; i++)
+        for (int i = 0; i < shopRows.Length; i++)
         {
-            var row = shopRows[i];
+            AutoClickerShopRow row = shopRows[i];
             if (row == null || row.buyButton == null)
                 continue;
             row.buyButton.onClick.AddListener(OnShopPressed);
@@ -235,7 +243,7 @@ public class ClickerTutorial : MonoBehaviour
 
     void OnShopPressed()
     {
-        // buy happens on this click, mark it done after
+        // buy runs before LateUpdate
         if (_playing && _step == 5)
             _finishRequested = true;
     }
@@ -250,17 +258,17 @@ public class ClickerTutorial : MonoBehaviour
         if (shopRows == null || game == null || game.Catalog == null)
             return false;
 
-        for (var i = 0; i < shopRows.Length; i++)
+        for (int i = 0; i < shopRows.Length; i++)
         {
-            var row = shopRows[i];
+            AutoClickerShopRow row = shopRows[i];
             if (row == null)
                 continue;
 
-            var def = game.Catalog.AutoById(row.autoId);
+            AutoClickerDefinition def = game.Catalog.AutoById(row.autoId);
             if (def == null)
                 continue;
 
-            var cost = GameState.CostFor(def, game.State.AutoCount(def.id));
+            int cost = GameState.CostFor(def, game.State.AutoCount(def.id));
             if (game.State.Courage >= cost)
                 return true;
         }
@@ -270,8 +278,8 @@ public class ClickerTutorial : MonoBehaviour
 
     int CountPhobias()
     {
-        var total = 0;
-        foreach (var count in game.State.PhobiaCounts.Values)
+        int total = 0;
+        foreach (int count in game.State.PhobiaCounts.Values)
             total += count;
         return total;
     }

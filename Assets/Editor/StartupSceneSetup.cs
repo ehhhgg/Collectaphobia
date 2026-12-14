@@ -17,7 +17,7 @@ static class StartupSceneSetup
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             return;
 
-        var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(LoadingScenePath);
+        SceneAsset scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(LoadingScenePath);
         if (scene == null || EditorSceneManager.playModeStartScene == scene)
             return;
 

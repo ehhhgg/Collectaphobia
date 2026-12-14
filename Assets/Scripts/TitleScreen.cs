@@ -5,7 +5,7 @@ public class TitleScreen : MonoBehaviour
 {
     [SerializeField] private string gameSceneName = "SampleScene";
 
-    // Play button loads SampleScene.
+    // play button -> SampleScene
     public void ContinueToClicker()
     {
         if (string.IsNullOrEmpty(gameSceneName))
