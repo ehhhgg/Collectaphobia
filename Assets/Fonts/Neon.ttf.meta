@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 9ea893c63be25e543b4ae76ab37aa148
+guid: d95bfbef31e307a4f91f176ff4054f47
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - NEON LED Light
+  - Neon 80s
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0
